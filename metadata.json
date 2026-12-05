@@ -1,0 +1,6 @@
+{
+  "name": "HSC Study OS",
+  "description": "Plan smarter. Study consistently. Achieve your goal. A complete offline-first HSC study tracker, syllabus manager, timer, planner, revision scheduler, and exam analytics OS for students in Bangladesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
