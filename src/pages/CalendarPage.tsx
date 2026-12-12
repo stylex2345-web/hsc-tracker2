@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { addDaysLocal, formatLocalDate } from '../db/database';
 import { CalendarEvent } from '../types';
@@ -36,6 +36,15 @@ export const CalendarPage: React.FC = () => {
   const [evNotes, setEvNotes] = useState('');
 
   const todayStr = formatLocalDate(new Date());
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
 
   const allItems = useMemo<UnifiedCalendarItem[]>(() => {
     const list: UnifiedCalendarItem[] = [];
@@ -121,7 +130,7 @@ export const CalendarPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             Academic Calendar
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -134,50 +143,50 @@ export const CalendarPage: React.FC = () => {
             setEvDate(cursorDate);
             setModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium self-start sm:self-auto"
+          className="os-btn-primary px-4 py-2.5 text-sm self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add Event / Deadline</span>
         </button>
       </div>
 
-      {/* Controls & Legend */}
+      {/* Controls & View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             onClick={() => stepPeriod(-1)}
-            aria-label="Previous"
-            className="p-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827]"
+            aria-label="Previous period"
+            className="os-btn-secondary w-9 h-9 p-0"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-display text-base font-semibold min-w-[150px] text-center">
+          <span className="font-display text-base font-semibold min-w-[155px] text-center text-slate-900 dark:text-white">
             {view === 'monthly' ? monthInfo.label : cursorDate}
           </span>
           <button
             onClick={() => stepPeriod(1)}
-            aria-label="Next"
-            className="p-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827]"
+            aria-label="Next period"
+            className="os-btn-secondary w-9 h-9 p-0"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             onClick={() => setCursorDate(todayStr)}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium"
+            className="os-btn-secondary px-3 py-2 text-xs"
           >
             Today
           </button>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#141827] border border-slate-200 dark:border-white/8">
+        <div className="os-segmented">
           {(['monthly', 'weekly', 'daily'] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize transition-all ${
                 view === v
                   ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {v}
@@ -188,38 +197,39 @@ export const CalendarPage: React.FC = () => {
 
       {/* Monthly Grid */}
       {view === 'monthly' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-slate-500 mb-2">
+        <div className="os-card p-3 sm:p-4">
+          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d}>{d}</div>
+              <div key={d} className="py-1">{d}</div>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {Array.from({ length: monthInfo.leadingEmpty }).map((_, i) => (
-              <div key={`e-${i}`} className="min-h-[84px] rounded-xl bg-slate-50/40 dark:bg-white/[0.02]" />
+              <div key={`e-${i}`} className="min-h-[84px] rounded-xl bg-slate-50/50 dark:bg-white/[0.02]" />
             ))}
             {monthInfo.dates.map((d) => {
               const dayItems = allItems.filter((i) => i.date === d);
               const isToday = d === todayStr;
               return (
-                <div
+                <button
+                  type="button"
                   key={d}
                   onClick={() => {
                     setCursorDate(d);
                     setView('daily');
                   }}
-                  className={`min-h-[84px] p-1.5 rounded-xl border cursor-pointer transition-colors ${
+                  className={`min-h-[84px] p-1.5 rounded-xl border text-left flex flex-col transition-all ${
                     isToday
-                      ? 'border-violet-500 bg-violet-500/8'
-                      : 'border-slate-200 dark:border-white/6 hover:border-violet-500/40'
+                      ? 'border-violet-500 bg-violet-500/8 shadow-[inset_0_0_0_1px_rgba(139,92,246,0.2)]'
+                      : 'border-slate-200/80 dark:border-white/[0.06] hover:border-violet-500/40 hover:bg-slate-50/70 dark:hover:bg-white/[0.02]'
                   }`}
                 >
-                  <div className="flex justify-between items-center mb-1">
-                    <span className={`font-mono-tabular text-xs font-semibold ${isToday ? 'text-violet-500' : ''}`}>
+                  <div className="flex justify-between items-center mb-1 w-full">
+                    <span className={`font-mono-tabular text-xs font-semibold ${isToday ? 'text-violet-500' : 'text-slate-700 dark:text-slate-300'}`}>
                       {Number(d.slice(-2))}
                     </span>
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1 w-full">
                     {dayItems.slice(0, 2).map((item) => (
                       <div
                         key={item.id}
@@ -229,10 +239,10 @@ export const CalendarPage: React.FC = () => {
                       </div>
                     ))}
                     {dayItems.length > 2 && (
-                      <div className="text-[10px] text-slate-400">+{dayItems.length - 2} more</div>
+                      <div className="text-[10px] text-slate-400 font-medium">+{dayItems.length - 2} more</div>
                     )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -248,24 +258,26 @@ export const CalendarPage: React.FC = () => {
             return (
               <div
                 key={d}
-                className={`rounded-2xl border p-3 min-h-[220px] ${
-                  isToday
-                    ? 'border-violet-500 bg-violet-500/5'
-                    : 'border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827]'
+                className={`os-card p-3 min-h-[220px] ${
+                  isToday ? 'border-violet-500/70 bg-violet-500/[0.04]' : ''
                 }`}
               >
-                <div className="text-xs font-semibold pb-2 mb-2 border-b border-slate-100 dark:border-white/6">
+                <div className={`text-xs font-semibold pb-2 mb-2 border-b border-slate-100 dark:border-white/[0.06] ${isToday ? 'text-violet-500' : ''}`}>
                   {new Date(d + 'T00:00:00').toLocaleDateString('en-US', {
                     weekday: 'short',
                     day: 'numeric',
                   })}
                 </div>
                 <div className="space-y-1.5">
-                  {list.map((item) => (
-                    <div key={item.id} className={`p-2 rounded-lg text-[11px] font-medium ${KIND_STYLES[item.kind]}`}>
-                      <div className="truncate">{item.title}</div>
-                    </div>
-                  ))}
+                  {list.length === 0 ? (
+                    <div className="text-[11px] text-slate-400 py-4 text-center">Clear</div>
+                  ) : (
+                    list.map((item) => (
+                      <div key={item.id} className={`p-2 rounded-lg text-[11px] font-medium ${KIND_STYLES[item.kind]}`}>
+                        <div className="truncate">{item.title}</div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             );
@@ -275,16 +287,19 @@ export const CalendarPage: React.FC = () => {
 
       {/* Daily View */}
       {view === 'daily' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] divide-y divide-slate-100 dark:divide-white/6">
+        <div className="os-card divide-y divide-slate-100 dark:divide-white/[0.06]">
           {allItems.filter((i) => i.date === cursorDate).length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
-              No items scheduled on {cursorDate}.
+            <div className="p-12 text-center">
+              <CalendarIcon className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                No items scheduled on {cursorDate}.
+              </p>
             </div>
           ) : (
             allItems
               .filter((i) => i.date === cursorDate)
               .map((item) => (
-                <div key={item.id} className="p-4 sm:px-6 flex items-center justify-between gap-4">
+                <div key={item.id} className="p-4 sm:px-6 flex items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors">
                   <div>
                     <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium ${KIND_STYLES[item.kind]}`}>
                       {item.kind}
@@ -296,7 +311,8 @@ export const CalendarPage: React.FC = () => {
                   {item.canDeleteEvent && (
                     <button
                       onClick={() => removeEvent(item.id)}
-                      className="p-2 text-slate-400 hover:text-rose-500"
+                      aria-label={`Remove ${item.title}`}
+                      className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -309,14 +325,23 @@ export const CalendarPage: React.FC = () => {
 
       {/* Add Calendar Event Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <form
-            onSubmit={handleCreateEvent}
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-3.5"
-          >
+        <div
+          className="os-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
+        >
+          <form onSubmit={handleCreateEvent} className="os-modal-panel max-w-md p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold">Add Calendar Event</h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="p-1.5 text-slate-400">
+              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+                Add Calendar Event
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -326,25 +351,25 @@ export const CalendarPage: React.FC = () => {
               value={evTitle}
               onChange={(e) => setEvTitle(e.target.value)}
               placeholder="Event or deadline title"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3.5 py-2.5 text-sm"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               <input
                 type="date"
                 value={evDate}
                 onChange={(e) => setEvDate(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               />
               <input
                 type="time"
                 value={evTime}
                 onChange={(e) => setEvTime(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               />
               <select
                 value={evType}
                 onChange={(e) => setEvType(e.target.value as CalendarEvent['type'])}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               >
                 <option value="Deadline">Deadline</option>
                 <option value="Personal">Personal</option>
@@ -357,13 +382,17 @@ export const CalendarPage: React.FC = () => {
               value={evNotes}
               onChange={(e) => setEvNotes(e.target.value)}
               placeholder="Optional notes"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+              className="os-input w-full px-3.5 py-2.5 text-xs"
             />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="os-btn-secondary px-4 py-2 text-sm"
+              >
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium">
+              <button type="submit" className="os-btn-primary px-5 py-2 text-sm">
                 Save Event
               </button>
             </div>

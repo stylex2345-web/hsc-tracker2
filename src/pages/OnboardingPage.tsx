@@ -18,8 +18,6 @@ import {
 } from '../data/syllabusData';
 import { createDefaultProfile } from '../db/database';
 import { requestNotificationPermission } from '../services/notificationsService';
-import { TopCornerMenus } from '../components/TopCornerMenus';
-import { CreatorProfileCard } from '../components/CreatorProfileCard';
 
 const BOARDS: EducationBoard[] = [
   'Dhaka',
@@ -141,32 +139,35 @@ export const OnboardingPage: React.FC = () => {
   }, [selectedCodes]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0D17] text-slate-900 dark:text-[#F8FAFC] flex flex-col justify-center px-4 py-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0D17] os-hero-glow text-slate-900 dark:text-[#F8FAFC] flex flex-col justify-center px-4 py-8">
       <div className="max-w-2xl w-full mx-auto">
         {/* Progress Header */}
-        <div className="flex items-center justify-between gap-3 mb-4 text-xs text-slate-500 dark:text-slate-400">
-          <div>
-            <span className="font-display font-semibold text-sm text-slate-900 dark:text-white">
-              HSC Study OS Setup
-            </span>
-            <span className="ml-2.5 font-mono-tabular">Step {step} of 10</span>
-          </div>
-          <TopCornerMenus variant="landing" />
+        <div className="flex items-center justify-between mb-3 text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-display font-semibold text-sm text-slate-900 dark:text-white">
+            HSC Study OS Setup
+          </span>
+          <span className="font-mono-tabular font-medium">Step {step} of 10</span>
         </div>
-        <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden mb-6">
-          <div
-            className="h-full bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-400 transition-all duration-300"
-            style={{ width: `${(step / 10) * 100}%` }}
-          />
+        <div className="grid grid-cols-10 gap-1.5 mb-6" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, idx) => (
+            <div
+              key={idx}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                idx + 1 <= step
+                  ? 'bg-gradient-to-r from-violet-500 to-sky-400'
+                  : 'bg-slate-200 dark:bg-white/[0.08]'
+              }`}
+            />
+          ))}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 sm:p-8">
+        <div className="os-card p-6 sm:p-8">
           {step === 1 && (
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Welcome to HSC Study OS
               </h1>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Let&apos;s tailor your syllabus, daily study target, and exam countdown in under a minute. Everything stays private on your device — no account needed.
               </p>
               <label className="block mt-6">
@@ -178,10 +179,10 @@ export const OnboardingPage: React.FC = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Tanvir, Rafi, Nusrat"
-                  className="mt-2 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="os-input mt-2 w-full px-4 py-3 text-sm"
                 />
               </label>
-              <div className="mt-5 p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] flex flex-wrap items-center justify-between gap-3">
+              <div className="os-surface-subtle mt-5 p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-xs text-slate-600 dark:text-slate-300">
                   Want to create a cloud account or restore an existing backup?
                 </div>
@@ -208,10 +209,10 @@ export const OnboardingPage: React.FC = () => {
                     key={y}
                     type="button"
                     onClick={() => setAcademicYear(y)}
-                    className={`p-4 rounded-xl border text-left text-sm font-medium transition-colors ${
+                    className={`p-4 rounded-xl border text-left text-sm font-medium transition-all active:scale-[0.98] ${
                       academicYear === y
-                        ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-300'
-                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-700 dark:text-slate-300'
+                        ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-200 ring-1 ring-violet-500/20'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-700 dark:text-slate-300 hover:border-violet-500/35'
                     }`}
                   >
                     {y === 'Custom' ? 'Other / Custom' : y}
@@ -224,7 +225,7 @@ export const OnboardingPage: React.FC = () => {
                   value={customYear}
                   onChange={(e) => setCustomYear(e.target.value)}
                   placeholder="Enter custom batch or year (e.g., HSC 2030)"
-                  className="mt-4 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-4 py-3 text-sm"
+                  className="os-input mt-4 w-full px-4 py-3 text-sm"
                 />
               )}
             </div>
@@ -242,10 +243,10 @@ export const OnboardingPage: React.FC = () => {
                     key={b}
                     type="button"
                     onClick={() => setBoard(b)}
-                    className={`px-3.5 py-3 rounded-xl border text-left text-sm font-medium transition-colors ${
+                    className={`px-3.5 py-3 rounded-xl border text-left text-sm font-medium transition-all active:scale-[0.98] ${
                       board === b
-                        ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-300'
-                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-700 dark:text-slate-300'
+                        ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-200 ring-1 ring-violet-500/20'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-700 dark:text-slate-300 hover:border-violet-500/35'
                     }`}
                   >
                     {b}
@@ -273,10 +274,10 @@ export const OnboardingPage: React.FC = () => {
                     key={g.id}
                     type="button"
                     onClick={() => handleGroupChange(g.id)}
-                    className={`p-4 rounded-xl border text-left transition-colors ${
+                    className={`p-4 rounded-xl border text-left transition-all active:scale-[0.99] ${
                       group === g.id
-                        ? 'border-violet-500 bg-violet-500/12'
-                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033]'
+                        ? 'border-violet-500 bg-violet-500/12 ring-1 ring-violet-500/20'
+                        : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] hover:border-violet-500/35'
                     }`}
                   >
                     <div className="font-semibold text-sm text-slate-900 dark:text-white">{g.id}</div>
@@ -289,7 +290,7 @@ export const OnboardingPage: React.FC = () => {
 
           {step === 5 && (
             <div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold">Confirm your subjects & syllabus</h2>
+              <h2 className="font-display text-xl sm:text-2xl font-bold">Confirm your subjects &amp; syllabus</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Choose your syllabus version and customize compulsory, group, or optional subjects.
               </p>
@@ -340,7 +341,7 @@ export const OnboardingPage: React.FC = () => {
                       className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-left text-xs sm:text-sm transition-colors ${
                         active
                           ? 'border-violet-500 bg-violet-500/12 text-slate-900 dark:text-white'
-                          : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-600 dark:text-slate-400'
+                          : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-600 dark:text-slate-400 hover:border-violet-500/35'
                       }`}
                     >
                       <div className="min-w-0">
@@ -467,7 +468,7 @@ export const OnboardingPage: React.FC = () => {
                   type="time"
                   value={preferredStudySlot}
                   onChange={(e) => setPreferredStudySlot(e.target.value)}
-                  className="mt-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-4 py-2.5 text-sm"
+                  className="os-input mt-2 px-4 py-2.5 text-sm"
                 />
               </label>
             </div>
@@ -483,14 +484,14 @@ export const OnboardingPage: React.FC = () => {
                 type="date"
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
-                className="mt-5 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-4 py-3 text-sm"
+                className="os-input mt-5 w-full px-4 py-3 text-sm"
               />
             </div>
           )}
 
           {step === 10 && (
             <div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold">Theme, reminders & starting workspace</h2>
+              <h2 className="font-display text-xl sm:text-2xl font-bold">Theme, reminders &amp; starting workspace</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Final preferences — you can change every single option later in Settings.
               </p>
@@ -515,11 +516,11 @@ export const OnboardingPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033]">
+              <div className="os-surface-subtle mt-5 flex items-center justify-between gap-4 p-4">
                 <div className="flex items-start gap-3">
                   <Bell className="w-4 h-4 text-violet-500 mt-0.5 shrink-0" />
                   <div>
-                    <div className="text-sm font-medium">Study & revision reminders</div>
+                    <div className="text-sm font-medium">Study &amp; revision reminders</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       Uses local device notifications when permitted.
                     </div>
@@ -533,13 +534,13 @@ export const OnboardingPage: React.FC = () => {
                 />
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033]">
+              <div className="os-surface-subtle mt-4 flex items-center justify-between gap-4 p-4">
                 <div className="flex items-start gap-3">
                   <Sparkles className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
                   <div>
                     <div className="text-sm font-medium">Load sample demonstration data (optional)</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      Adds clearly labeled sample sessions & test records so you can preview charts right away. Leave unchecked for a clean 0% start.
+                      Adds clearly labeled sample sessions &amp; test records so you can preview charts right away. Leave unchecked for a clean 0% start.
                     </div>
                   </div>
                 </div>
@@ -554,11 +555,11 @@ export const OnboardingPage: React.FC = () => {
           )}
 
           {/* Footer Controls */}
-          <div className="mt-8 pt-5 border-t border-slate-200 dark:border-white/8 flex items-center justify-between gap-3">
+          <div className="mt-8 pt-5 border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => (step > 1 ? setStep(step - 1) : navigate('/'))}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+              className="os-btn-secondary px-4 py-2.5 text-sm"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{step === 1 ? 'Back' : 'Previous'}</span>
@@ -568,7 +569,7 @@ export const OnboardingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStep(step + 1)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
+                className="os-btn-primary px-5 py-2.5 text-sm"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -578,7 +579,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleFinish}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                className="os-btn-primary px-6 py-2.5 text-sm font-semibold"
               >
                 <span>{isSubmitting ? 'Preparing Workspace...' : 'Launch HSC Study OS'}</span>
                 <Check className="w-4 h-4" />
@@ -586,8 +587,6 @@ export const OnboardingPage: React.FC = () => {
             )}
           </div>
         </div>
-
-        <CreatorProfileCard variant="compact" className="mt-5" />
       </div>
     </div>
   );

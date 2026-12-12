@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, Plus, Trash2, X } from 'lucide-react';
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,7 +25,8 @@ const EXAM_TYPES: ExamType[] = [
 ];
 
 export const ExamsPage: React.FC = () => {
-  const { profile, subjects, chapters, exams, addOrUpdateExam, removeExam, pushToast } = useApp();
+  const { profile, subjects, chapters, exams, resolvedDark, addOrUpdateExam, removeExam, pushToast } = useApp();
+  const trendGradId = useId();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<ExamRecord | null>(null);
@@ -41,6 +42,15 @@ export const ExamsPage: React.FC = () => {
   const [weakAreas, setWeakAreas] = useState('');
   const [notes, setNotes] = useState('');
   const [isCompleted, setIsCompleted] = useState(false);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen]);
 
   const daysUntilHsc = getDaysUntilExam(profile?.examDate);
 
@@ -150,8 +160,8 @@ export const ExamsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Exams & Test Tracker
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Exams &amp; Test Tracker
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Log MCQ, CQ, Chapter Tests, and Model Tests with Bangladesh HSC grading.
@@ -160,7 +170,7 @@ export const ExamsPage: React.FC = () => {
 
         <button
           onClick={openNewModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium self-start sm:self-auto"
+          className="os-btn-primary px-4 py-2.5 text-sm self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add Exam / Score</span>
@@ -169,7 +179,7 @@ export const ExamsPage: React.FC = () => {
 
       {/* Exam Countdown & Score Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card os-card-interactive p-5">
           <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-sky-500" />
             <span>HSC Final Countdown</span>
@@ -180,7 +190,7 @@ export const ExamsPage: React.FC = () => {
           <div className="text-[11px] text-slate-500 mt-1">{profile?.examDate}</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card os-card-interactive p-5">
           <div className="text-xs text-slate-500 dark:text-slate-400">Average Score</div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold">
             {stats.avg !== null ? `${stats.avg}%` : '—'}
@@ -190,14 +200,14 @@ export const ExamsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card os-card-interactive p-5">
           <div className="text-xs text-slate-500 dark:text-slate-400">Highest Score</div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-emerald-500">
             {stats.high !== null ? `${stats.high}%` : '—'}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card os-card-interactive p-5">
           <div className="text-xs text-slate-500 dark:text-slate-400">Lowest Score</div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-amber-500">
             {stats.low !== null ? `${stats.low}%` : '—'}
@@ -208,30 +218,65 @@ export const ExamsPage: React.FC = () => {
       {/* Performance Trend & Subject Performance */}
       {trendData.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
+          <div className="lg:col-span-8 os-card p-6">
             <h2 className="font-display text-base font-semibold mb-4">Performance Trend</h2>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} unit="%" />
+                <AreaChart data={trendData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id={trendGradId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8B5CF6" stopOpacity={0.34} />
+                      <stop offset="100%" stopColor="#8B5CF6" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke={resolvedDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)'}
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11, fill: resolvedDark ? '#94A3B8' : '#64748B' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: resolvedDark ? '#94A3B8' : '#64748B' }}
+                    axisLine={false}
+                    tickLine={false}
+                    unit="%"
+                  />
                   <Tooltip
+                    formatter={(value) => [`${Number(value ?? 0)}%`, 'Score']}
                     contentStyle={{
-                      backgroundColor: '#141827',
-                      border: '1px solid rgba(255,255,255,0.12)',
+                      backgroundColor: resolvedDark ? '#141827' : '#FFFFFF',
+                      border: resolvedDark
+                        ? '1px solid rgba(255,255,255,0.12)'
+                        : '1px solid rgba(15,23,42,0.1)',
                       borderRadius: '12px',
-                      color: '#F8FAFC',
+                      color: resolvedDark ? '#F8FAFC' : '#0F172A',
                       fontSize: '12px',
+                      boxShadow: resolvedDark
+                        ? '0 10px 30px rgba(0,0,0,0.4)'
+                        : '0 10px 25px rgba(15,23,42,0.08)',
                     }}
                   />
-                  <Line type="monotone" dataKey="score" stroke="#8B5CF6" strokeWidth={2.5} dot={{ r: 4 }} />
-                </LineChart>
+                  <Area
+                    type="monotone"
+                    dataKey="score"
+                    stroke="#8B5CF6"
+                    strokeWidth={2.5}
+                    fill={`url(#${trendGradId})`}
+                    dot={{ r: 3.5, fill: '#8B5CF6', strokeWidth: 2, stroke: resolvedDark ? '#141827' : '#FFFFFF' }}
+                    activeDot={{ r: 5 }}
+                  />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
+          <div className="lg:col-span-4 os-card p-6">
             <h2 className="font-display text-base font-semibold mb-4">Subject Averages</h2>
             <div className="space-y-3">
               {subjectAverages.map((item) => (
@@ -254,7 +299,7 @@ export const ExamsPage: React.FC = () => {
       )}
 
       {/* Exam List */}
-      <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] divide-y divide-slate-100 dark:divide-white/6">
+      <div className="os-card divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
         {exams.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
             No exams recorded yet. Click &ldquo;Add Exam / Score&rdquo; to schedule an upcoming test or record marks.
@@ -265,7 +310,7 @@ export const ExamsPage: React.FC = () => {
             .map((ex) => {
               const subj = subjects.find((s) => s.id === ex.subjectId);
               return (
-                <div key={ex.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div key={ex.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span>{subj?.shortName}</span>
@@ -301,14 +346,14 @@ export const ExamsPage: React.FC = () => {
 
                     <button
                       onClick={() => openEditModal(ex)}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+                      className="os-btn-secondary px-3 py-1.5 text-xs"
                     >
                       {ex.isCompleted ? 'Edit' : 'Record Marks'}
                     </button>
                     <button
                       onClick={() => removeExam(ex.id)}
                       aria-label="Delete exam"
-                      className="p-2 text-slate-400 hover:text-rose-500"
+                      className="p-2 text-slate-400 hover:text-rose-500 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -321,10 +366,11 @@ export const ExamsPage: React.FC = () => {
 
       {/* Add/Edit Exam Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="os-modal-backdrop" onClick={() => setModalOpen(false)}>
           <form
             onSubmit={handleSave}
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-3.5 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+            className="os-modal-panel max-w-md p-6 space-y-3.5 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">
@@ -340,7 +386,7 @@ export const ExamsPage: React.FC = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Exam name (e.g., Physics 1st Paper Model Test)"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3 py-2.5 text-sm"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <select
@@ -349,7 +395,7 @@ export const ExamsPage: React.FC = () => {
                   setSubjectId(e.target.value);
                   setChapterId('');
                 }}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>{s.shortName}</option>
@@ -358,7 +404,7 @@ export const ExamsPage: React.FC = () => {
               <select
                 value={chapterId}
                 onChange={(e) => setChapterId(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               >
                 <option value="">Full Subject / Multiple</option>
                 {modalChapters.map((c) => (
@@ -371,12 +417,12 @@ export const ExamsPage: React.FC = () => {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               />
               <select
                 value={examType}
                 onChange={(e) => setExamType(e.target.value as ExamType)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               >
                 {EXAM_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -391,7 +437,7 @@ export const ExamsPage: React.FC = () => {
                   min={1}
                   value={totalMarks}
                   onChange={(e) => setTotalMarks(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-mono-tabular"
+                  className="os-input w-full px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
               <div>
@@ -403,7 +449,7 @@ export const ExamsPage: React.FC = () => {
                   value={obtainedMarks}
                   onChange={(e) => setObtainedMarks(e.target.value)}
                   placeholder="Optional"
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-mono-tabular"
+                  className="os-input w-full px-3 py-2 text-xs font-mono-tabular"
                 />
               </div>
             </div>
@@ -412,14 +458,14 @@ export const ExamsPage: React.FC = () => {
               value={weakAreas}
               onChange={(e) => setWeakAreas(e.target.value)}
               placeholder="Weak areas identified"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+              className="os-input w-full px-3 py-2 text-xs"
             />
             <input
               type="text"
               value={mistakes}
               onChange={(e) => setMistakes(e.target.value)}
               placeholder="Mistakes & improvement notes"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+              className="os-input w-full px-3 py-2 text-xs"
             />
             <label className="inline-flex items-center gap-2 text-xs">
               <input
@@ -432,10 +478,10 @@ export const ExamsPage: React.FC = () => {
               <span>Exam completed</span>
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button type="button" onClick={() => setModalOpen(false)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium">
+              <button type="submit" className="os-btn-primary px-5 py-2 text-sm">
                 Save Exam
               </button>
             </div>

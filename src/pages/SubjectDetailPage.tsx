@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  ChevronRight,
   Edit3,
   Plus,
   RotateCcw,
@@ -25,6 +26,7 @@ import {
   createChapterFromTemplate,
 } from '../data/syllabusData';
 import { SubjectIcon } from '../components/SubjectIcon';
+import { ProgressRing } from '../components/ProgressRing';
 import { Chapter, ChapterStatus, DifficultyLevel, SyllabusVersion } from '../types';
 
 export const SubjectDetailPage: React.FC = () => {
@@ -66,6 +68,20 @@ export const SubjectDetailPage: React.FC = () => {
   const [editTitle, setEditTitle] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDeleteSubj, setConfirmDeleteSubj] = useState(false);
+
+  useEffect(() => {
+    if (!addOpen && !editingChapter && !confirmReset && !confirmDeleteSubj) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAddOpen(false);
+        setEditingChapter(null);
+        setConfirmReset(false);
+        setConfirmDeleteSubj(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [addOpen, editingChapter, confirmReset, confirmDeleteSubj]);
 
   const todayStr = formatLocalDate(new Date());
 
@@ -125,11 +141,11 @@ export const SubjectDetailPage: React.FC = () => {
 
   if (!subject) {
     return (
-      <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-8 text-center">
+      <div className="os-card p-8 text-center">
         <p className="text-sm text-slate-500">Subject not found.</p>
         <button
           onClick={() => navigate('/subjects')}
-          className="mt-4 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm"
+          className="os-btn-primary mt-4 px-4 py-2 text-sm"
         >
           Back to Subjects
         </button>
@@ -196,7 +212,7 @@ export const SubjectDetailPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={() => navigate('/subjects')}
-          className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>My Subjects</span>
@@ -208,7 +224,7 @@ export const SubjectDetailPage: React.FC = () => {
               aria-label="Syllabus version"
               value={subject.syllabusVersion === 'editable-sample' ? 'nctb-full' : subject.syllabusVersion}
               onChange={(e) => handleSyllabusVersionChange(e.target.value as SyllabusVersion)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] text-xs font-medium"
+              className="os-input px-3 py-1.5 text-xs font-medium"
             >
               <option value="nctb-full">Version: NCTB Full</option>
               <option value="nctb-short">Version: NCTB Short / Priority</option>
@@ -217,14 +233,14 @@ export const SubjectDetailPage: React.FC = () => {
           )}
           <button
             onClick={() => setConfirmReset(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+            className="os-btn-secondary px-3 py-1.5 text-xs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Restore Default</span>
           </button>
           <button
             onClick={() => setConfirmDeleteSubj(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-500 text-xs font-medium hover:bg-rose-500/10"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-500 text-xs font-medium hover:bg-rose-500/10 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete</span>
@@ -233,17 +249,17 @@ export const SubjectDetailPage: React.FC = () => {
       </div>
 
       {/* Subject Header & Summary */}
-      <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="os-card os-hero-glow p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
             <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+              className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ring-1 ring-inset ring-black/5 dark:ring-white/10"
               style={{ backgroundColor: `${subject.color}20` }}
             >
-              <SubjectIcon name={subject.iconName} className="w-6 h-6" color={subject.color} />
+              <SubjectIcon name={subject.iconName} className="w-7 h-7" color={subject.color} />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                 {subject.name}
               </h1>
               {subject.banglaName && (
@@ -272,16 +288,21 @@ export const SubjectDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <button
-            onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium self-start md:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Chapter</span>
-          </button>
+          <div className="flex items-center gap-4 self-start md:self-auto">
+            <div className="hidden sm:block">
+              <ProgressRing value={stats.completion} size={74} strokeWidth={7} />
+            </div>
+            <button
+              onClick={() => setAddOpen(true)}
+              className="os-btn-primary px-4 py-2.5 text-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Chapter</span>
+            </button>
+          </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 pt-5 border-t border-slate-100 dark:border-white/8">
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 pt-5 border-t border-slate-100 dark:border-white/[0.08]">
           <div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Completion</div>
             <div className="font-mono-tabular text-lg font-bold mt-0.5">{stats.completion}%</div>
@@ -320,19 +341,19 @@ export const SubjectDetailPage: React.FC = () => {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search chapters..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] text-sm"
+            className="os-input w-full pl-10 pr-4 py-2 text-sm"
           />
         </div>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'number' | 'completion')}
-          className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] px-3 py-2 text-xs font-medium"
+          className="os-input px-3 py-2 text-xs font-medium"
         >
           <option value="number">Sort: Chapter #</option>
           <option value="completion">Sort: Completion %</option>
@@ -340,7 +361,7 @@ export const SubjectDetailPage: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'All' | ChapterStatus)}
-          className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] px-3 py-2 text-xs font-medium"
+          className="os-input px-3 py-2 text-xs font-medium"
         >
           <option value="All">Status: All</option>
           {['Not Started', 'Started', 'In Progress', 'Completed', 'Needs Revision', 'Mastered'].map((s) => (
@@ -350,7 +371,7 @@ export const SubjectDetailPage: React.FC = () => {
         <select
           value={difficultyFilter}
           onChange={(e) => setDifficultyFilter(e.target.value as 'All' | DifficultyLevel)}
-          className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] px-3 py-2 text-xs font-medium"
+          className="os-input px-3 py-2 text-xs font-medium"
         >
           <option value="All">Difficulty: All</option>
           <option value="Easy">Easy</option>
@@ -360,7 +381,7 @@ export const SubjectDetailPage: React.FC = () => {
         <select
           value={revisionFilter}
           onChange={(e) => setRevisionFilter(e.target.value as 'All' | 'Due')}
-          className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] px-3 py-2 text-xs font-medium"
+          className="os-input px-3 py-2 text-xs font-medium"
         >
           <option value="All">Revisions: All</option>
           <option value="Due">Revision Due Now</option>
@@ -368,7 +389,7 @@ export const SubjectDetailPage: React.FC = () => {
       </div>
 
       {/* Chapter List */}
-      <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] divide-y divide-slate-100 dark:divide-white/6">
+      <div className="os-card divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
         {filteredChapters.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
             No chapters match these filters.
@@ -379,14 +400,14 @@ export const SubjectDetailPage: React.FC = () => {
             return (
               <div
                 key={ch.id}
-                className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
+                className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors"
               >
                 <button
                   onClick={() => navigate(`/chapters/${ch.id}`)}
-                  className="flex-1 text-left min-w-0"
+                  className="flex-1 text-left min-w-0 group"
                 >
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-mono-tabular">Ch {ch.chapterNumber}</span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-mono-tabular font-medium">Ch {ch.chapterNumber}</span>
                     <span aria-hidden="true">·</span>
                     <span
                       className={
@@ -414,8 +435,9 @@ export const SubjectDetailPage: React.FC = () => {
                       </>
                     )}
                   </div>
-                  <div className="mt-1 text-base font-medium text-slate-900 dark:text-white truncate">
-                    {ch.title}
+                  <div className="mt-1 flex items-center gap-1.5 text-base font-medium text-slate-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-300 transition-colors">
+                    <span className="truncate">{ch.title}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                   </div>
                   {ch.banglaTitle && (
                     <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -432,7 +454,7 @@ export const SubjectDetailPage: React.FC = () => {
                     </div>
                     <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full"
+                        className="h-full rounded-full transition-all duration-300"
                         style={{ width: `${pct}%`, backgroundColor: subject.color }}
                       />
                     </div>
@@ -444,7 +466,7 @@ export const SubjectDetailPage: React.FC = () => {
                         onClick={() => handleMove(idx, -1)}
                         disabled={idx === 0}
                         aria-label="Move chapter up"
-                        className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30"
+                        className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30"
                       >
                         <ArrowUp className="w-4 h-4" />
                       </button>
@@ -452,7 +474,7 @@ export const SubjectDetailPage: React.FC = () => {
                         onClick={() => handleMove(idx, 1)}
                         disabled={idx === filteredChapters.length - 1}
                         aria-label="Move chapter down"
-                        className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30"
+                        className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30"
                       >
                         <ArrowDown className="w-4 h-4" />
                       </button>
@@ -465,7 +487,7 @@ export const SubjectDetailPage: React.FC = () => {
                       setEditTitle(ch.title);
                     }}
                     aria-label="Rename chapter"
-                    className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                    className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
@@ -475,7 +497,7 @@ export const SubjectDetailPage: React.FC = () => {
                       pushToast({ title: 'Chapter Removed', tone: 'info' });
                     }}
                     aria-label="Delete chapter"
-                    className="p-2 rounded-lg text-slate-400 hover:text-rose-500"
+                    className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -488,14 +510,15 @@ export const SubjectDetailPage: React.FC = () => {
 
       {/* Add Chapter Modal */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="os-modal-backdrop" onClick={() => setAddOpen(false)}>
           <form
             onSubmit={handleAddChapter}
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+            className="os-modal-panel max-w-md p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Add Chapter</h3>
-              <button type="button" onClick={() => setAddOpen(false)} className="p-1.5 text-slate-400">
+              <button type="button" onClick={() => setAddOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -505,22 +528,22 @@ export const SubjectDetailPage: React.FC = () => {
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Chapter title"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3 py-2.5 text-sm"
             />
             <select
               value={newDifficulty}
               onChange={(e) => setNewDifficulty(e.target.value as DifficultyLevel)}
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3 py-2.5 text-sm"
             >
               <option value="Easy">Difficulty: Easy</option>
               <option value="Medium">Difficulty: Medium</option>
               <option value="Hard">Difficulty: Hard</option>
             </select>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setAddOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button type="button" onClick={() => setAddOpen(false)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium">
+              <button type="submit" className="os-btn-primary px-5 py-2 text-sm">
                 Add Chapter
               </button>
             </div>
@@ -530,10 +553,11 @@ export const SubjectDetailPage: React.FC = () => {
 
       {/* Rename Chapter Modal */}
       {editingChapter && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="os-modal-backdrop" onClick={() => setEditingChapter(null)}>
           <form
             onSubmit={handleSaveRename}
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+            className="os-modal-panel max-w-md p-6 space-y-4"
           >
             <h3 className="font-display text-lg font-semibold">Rename Chapter</h3>
             <input
@@ -541,13 +565,13 @@ export const SubjectDetailPage: React.FC = () => {
               required
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3 py-2.5 text-sm"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditingChapter(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button type="button" onClick={() => setEditingChapter(null)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium">
+              <button type="submit" className="os-btn-primary px-5 py-2 text-sm">
                 Save
               </button>
             </div>
@@ -557,17 +581,17 @@ export const SubjectDetailPage: React.FC = () => {
 
       {/* Confirm Reset Syllabus */}
       {confirmReset && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6">
+        <div className="os-modal-backdrop" onClick={() => setConfirmReset(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="os-modal-panel max-w-sm p-6">
             <h3 className="font-display text-lg font-semibold">Restore Default NCTB Syllabus?</h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               This replaces the chapter list for {subject.name} with the default NCTB syllabus and clears progress for this subject only.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setConfirmReset(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button onClick={() => setConfirmReset(false)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
-              <button onClick={handleResetSyllabus} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-medium">
+              <button onClick={handleResetSyllabus} className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium">
                 Restore Default
               </button>
             </div>
@@ -577,14 +601,14 @@ export const SubjectDetailPage: React.FC = () => {
 
       {/* Confirm Delete Subject */}
       {confirmDeleteSubj && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6">
+        <div className="os-modal-backdrop" onClick={() => setConfirmDeleteSubj(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="os-modal-panel max-w-sm p-6">
             <h3 className="font-display text-lg font-semibold">Delete {subject.name}?</h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               All chapters and notes inside this subject will be permanently deleted.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setConfirmDeleteSubj(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button onClick={() => setConfirmDeleteSubj(false)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
               <button
@@ -592,7 +616,7 @@ export const SubjectDetailPage: React.FC = () => {
                   await removeSubject(subject.id);
                   navigate('/subjects');
                 }}
-                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-medium"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium"
               >
                 Delete Subject
               </button>

@@ -25,6 +25,7 @@ import {
   ThemePreference,
   UserProfile,
 } from '../types';
+import { CreatorProfileCard } from '../components/CreatorProfileCard';
 
 const BOARDS: EducationBoard[] = [
   'Dhaka',
@@ -92,6 +93,18 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     setDraftCodes(subjects.filter((s) => !s.isCustom).map((s) => s.code));
   }, [subjects]);
+
+  useEffect(() => {
+    if (!confirmResetOpen && !confirmRestoreGroupOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setConfirmResetOpen(false);
+        setConfirmRestoreGroupOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmResetOpen, confirmRestoreGroupOpen]);
 
   if (!profile) return null;
 
@@ -205,7 +218,7 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           Settings
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -214,12 +227,12 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Academic Profile */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
+      <section className="os-card p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-base font-semibold">Academic Profile</h2>
           <button
             onClick={() => navigate('/onboarding')}
-            className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
+            className="os-btn-secondary px-3 py-1.5 text-xs"
           >
             Re-run Setup Wizard
           </button>
@@ -227,29 +240,29 @@ export const SettingsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Student Name</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Student Name</span>
             <input
               type="text"
               value={profile.name}
               onChange={(e) => saveField({ name: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Academic Year</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Academic Year</span>
             <input
               type="text"
               value={profile.academicYear}
               onChange={(e) => saveField({ academicYear: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Education Board</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Education Board</span>
             <select
               value={profile.board}
               onChange={(e) => saveField({ board: e.target.value as EducationBoard })}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             >
               {BOARDS.map((b) => (
                 <option key={b} value={b}>{b}</option>
@@ -257,13 +270,13 @@ export const SettingsPage: React.FC = () => {
             </select>
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Academic Group{draftGroup !== profile.group ? ' (Click Apply below to activate)' : ''}
             </span>
             <select
               value={draftGroup}
               onChange={(e) => handleDraftGroupSelect(e.target.value as AcademicGroup)}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             >
               <option value="Science">Science</option>
               <option value="Humanities">Humanities</option>
@@ -271,11 +284,11 @@ export const SettingsPage: React.FC = () => {
             </select>
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Optional (4th) Subject</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Optional (4th) Subject</span>
             <select
               value={subjects.find((s) => s.isOptional)?.id ?? ''}
               onChange={(e) => handleSetOptionalSubject(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             >
               <option value="">None / Undecided</option>
               {subjects.map((s) => (
@@ -284,16 +297,16 @@ export const SettingsPage: React.FC = () => {
             </select>
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">HSC Exam Target Date</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">HSC Exam Target Date</span>
             <input
               type="date"
               value={profile.examDate}
               onChange={(e) => saveField({ examDate: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Daily Study Goal ({(profile.dailyGoalMinutes / 60).toFixed(1)}h)
             </span>
             <input
@@ -303,17 +316,17 @@ export const SettingsPage: React.FC = () => {
               step={15}
               value={profile.dailyGoalMinutes}
               onChange={(e) => saveField({ dailyGoalMinutes: Number(e.target.value) })}
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm font-mono-tabular"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm font-mono-tabular"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500 dark:text-slate-400">Preferred Study Schedule</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Preferred Study Schedule</span>
             <select
               value={profile.preferredSchedule}
               onChange={(e) =>
                 saveField({ preferredSchedule: e.target.value as UserProfile['preferredSchedule'] })
               }
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
             >
               {['Morning', 'Afternoon', 'Evening', 'Night Owl', 'Flexible'].map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -324,7 +337,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Subject Selection & Syllabus Management */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
+      <section className="os-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-violet-500" />
@@ -335,7 +348,7 @@ export const SettingsPage: React.FC = () => {
               aria-label="Global syllabus version"
               value={profile.syllabusVersion === 'nctb-short' ? 'nctb-short' : 'nctb-full'}
               onChange={(e) => syncAllSubjectsSyllabusVersion(e.target.value as SyllabusVersion)}
-              className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-1.5 text-xs font-medium"
+              className="os-input px-3 py-1.5 text-xs font-medium"
             >
               <option value="nctb-full">Global Syllabus: NCTB Full</option>
               <option value="nctb-short">Global Syllabus: NCTB Short / Priority</option>
@@ -343,7 +356,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmRestoreGroupOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+              className="os-btn-secondary px-3 py-1.5 text-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Restore {draftGroup} Defaults</span>
@@ -355,16 +368,16 @@ export const SettingsPage: React.FC = () => {
           Customize your subjects for <strong className="text-slate-700 dark:text-slate-200">{draftGroup}</strong> (including Compulsory and cross-group electives). Changing groups or syllabus versions preserves your study sessions, notes, and exam logs.
         </p>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="os-segmented flex-wrap">
           {(['Science', 'Humanities', 'Business Studies'] as AcademicGroup[]).map((g) => (
             <button
               key={g}
               type="button"
               onClick={() => handleDraftGroupSelect(g)}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 draftGroup === g
-                  ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-300'
-                  : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-600 dark:text-slate-300'
+                  ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {g}
@@ -380,10 +393,10 @@ export const SettingsPage: React.FC = () => {
                 key={tpl.code}
                 type="button"
                 onClick={() => toggleDraftCode(tpl.code)}
-                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left text-xs transition-colors ${
+                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left text-xs transition-all ${
                   active
                     ? 'border-violet-500 bg-violet-500/12 text-slate-900 dark:text-white'
-                    : 'border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] text-slate-600 dark:text-slate-400'
+                    : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/90 dark:bg-[#1B2033]/85 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-white/20'
                 }`}
               >
                 <div className="min-w-0">
@@ -400,8 +413,8 @@ export const SettingsPage: React.FC = () => {
           })}
         </div>
 
-        <div className="pt-3 border-t border-slate-100 dark:border-white/8 flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={keepOtherSubjects}
@@ -413,7 +426,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleApplySubjectSelection}
-            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium"
+            className="os-btn-primary px-4 py-2 text-xs"
           >
             Apply Subject Selection
           </button>
@@ -421,19 +434,19 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Theme & Gamification */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
-        <h2 className="font-display text-base font-semibold">Appearance & Experience</h2>
+      <section className="os-card p-6 space-y-4">
+        <h2 className="font-display text-base font-semibold">Appearance &amp; Experience</h2>
         <div>
-          <span className="text-xs text-slate-500 dark:text-slate-400">Theme</span>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Theme</span>
           <div className="mt-2 grid grid-cols-3 gap-2.5 max-w-md">
             {(['dark', 'light', 'system'] as ThemePreference[]).map((t) => (
               <button
                 key={t}
                 onClick={() => saveField({ theme: t })}
-                className={`py-2 rounded-xl border text-xs font-medium capitalize ${
+                className={`py-2.5 rounded-xl border text-xs font-medium capitalize transition-all ${
                   profile.theme === t
                     ? 'border-violet-500 bg-violet-500/12 text-violet-600 dark:text-violet-300'
-                    : 'border-slate-200 dark:border-white/10'
+                    : 'border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
                 }`}
               >
                 {t}
@@ -442,9 +455,9 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <label className="flex items-center justify-between pt-2">
+        <label className="flex items-center justify-between pt-2 cursor-pointer">
           <div>
-            <div className="text-sm font-medium">Enable Achievements & XP</div>
+            <div className="text-sm font-medium">Enable Achievements &amp; XP</div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
               Optional milestone badges and XP progression.
             </div>
@@ -459,15 +472,15 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Notifications */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
+      <section className="os-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-violet-500" />
-            <h2 className="font-display text-base font-semibold">Notifications & Reminders</h2>
+            <h2 className="font-display text-base font-semibold">Notifications &amp; Reminders</h2>
           </div>
           <button
             onClick={handleRequestNotifications}
-            className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+            className="os-btn-secondary px-3.5 py-2 text-xs"
           >
             {permState === 'granted' ? 'Permission Granted' : 'Request Permission'}
           </button>
@@ -491,7 +504,7 @@ export const SettingsPage: React.FC = () => {
               { key: 'streakReminder', label: 'Streak Reminder' },
             ] as const
           ).map((item) => (
-            <label key={item.key} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#1B2033]">
+            <label key={item.key} className="os-surface-subtle flex items-center justify-between p-3 cursor-pointer">
               <span className="text-xs font-medium">{item.label}</span>
               <input
                 type="checkbox"
@@ -511,7 +524,7 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         <label className="inline-flex items-center gap-3 text-xs">
-          <span className="text-slate-500">Daily Reminder Time:</span>
+          <span className="text-slate-500 dark:text-slate-400">Daily Reminder Time:</span>
           <input
             type="time"
             value={profile.notificationPrefs.dailyStudyTime}
@@ -520,17 +533,17 @@ export const SettingsPage: React.FC = () => {
                 notificationPrefs: { ...profile.notificationPrefs, dailyStudyTime: e.target.value },
               })
             }
-            className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-1.5"
+            className="os-input px-2.5 py-1.5"
           />
         </label>
       </section>
 
       {/* Timer & Revision Settings */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
-        <h2 className="font-display text-base font-semibold">Timer & Revision Settings</h2>
+      <section className="os-card p-6 space-y-4">
+        <h2 className="font-display text-base font-semibold">Timer &amp; Revision Settings</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <label className="block">
-            <span className="text-xs text-slate-500">Pomodoro Focus (m)</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Pomodoro Focus (m)</span>
             <input
               type="number"
               min={5}
@@ -541,11 +554,11 @@ export const SettingsPage: React.FC = () => {
                   timerSettings: { ...profile.timerSettings, pomodoroFocusMinutes: Number(e.target.value) },
                 })
               }
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-mono-tabular"
+              className="os-input mt-1 w-full px-3 py-2 text-xs font-mono-tabular"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500">Deep Focus (m)</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Deep Focus (m)</span>
             <input
               type="number"
               min={10}
@@ -556,11 +569,11 @@ export const SettingsPage: React.FC = () => {
                   timerSettings: { ...profile.timerSettings, longFocusMinutes: Number(e.target.value) },
                 })
               }
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-mono-tabular"
+              className="os-input mt-1 w-full px-3 py-2 text-xs font-mono-tabular"
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500">Custom Default (m)</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Custom Default (m)</span>
             <input
               type="number"
               min={5}
@@ -571,10 +584,10 @@ export const SettingsPage: React.FC = () => {
                   timerSettings: { ...profile.timerSettings, customFocusMinutes: Number(e.target.value) },
                 })
               }
-              className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-mono-tabular"
+              className="os-input mt-1 w-full px-3 py-2 text-xs font-mono-tabular"
             />
           </label>
-          <label className="flex items-center gap-2 pt-5 text-xs">
+          <label className="flex items-center gap-2 pt-5 text-xs cursor-pointer">
             <input
               type="checkbox"
               checked={profile.autoScheduleRevisions}
@@ -587,10 +600,10 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Data Backup, Export, Sample Data & Reset */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
+      <section className="os-card p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Database className="w-4 h-4 text-sky-500" />
-          <h2 className="font-display text-base font-semibold">Offline Storage, Backup & Reset</h2>
+          <h2 className="font-display text-base font-semibold">Offline Storage, Backup &amp; Reset</h2>
         </div>
 
         <input ref={importRef} type="file" accept="application/json" onChange={handleImportJson} className="hidden" />
@@ -598,33 +611,33 @@ export const SettingsPage: React.FC = () => {
         <div className="flex flex-wrap gap-2.5">
           <button
             onClick={handleExportJson}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium"
+            className="os-btn-primary px-4 py-2.5 text-xs"
           >
             <Download className="w-4 h-4" />
             <span>Export All Data (JSON)</span>
           </button>
           <button
             onClick={() => importRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+            className="os-btn-secondary px-4 py-2.5 text-xs"
           >
             <Upload className="w-4 h-4" />
             <span>Import Backup (JSON)</span>
           </button>
           <button
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+            className="os-btn-secondary px-4 py-2.5 text-xs"
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>Export Stats (CSV)</span>
           </button>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 dark:border-white/8 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {profile.isDemoMode ? (
               <button
                 onClick={clearSampleData}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 text-xs font-medium"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 text-xs font-medium hover:bg-amber-500/10 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Remove Sample Data</span>
@@ -632,7 +645,7 @@ export const SettingsPage: React.FC = () => {
             ) : (
               <button
                 onClick={loadSampleData}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium"
+                className="os-btn-secondary px-3.5 py-2 text-xs"
               >
                 <span>Load Sample Demonstration Data</span>
               </button>
@@ -641,7 +654,7 @@ export const SettingsPage: React.FC = () => {
 
           <button
             onClick={() => setConfirmResetOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-500/30 text-rose-500 text-xs font-medium hover:bg-rose-500/10"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-500/30 text-rose-500 text-xs font-medium hover:bg-rose-500/10 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear All Data</span>
@@ -650,7 +663,7 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Supabase Account & Cloud Sync */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
+      <section className="os-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Cloud className="w-4 h-4 text-indigo-500" />
@@ -658,7 +671,7 @@ export const SettingsPage: React.FC = () => {
           </div>
           <Link
             to="/account"
-            className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors"
+            className="os-btn-primary px-3.5 py-2 text-xs"
           >
             {authUser ? 'Manage Account & Sync' : 'Create Account / Sign In'}
           </Link>
@@ -682,7 +695,7 @@ export const SettingsPage: React.FC = () => {
               type="button"
               disabled={isSyncingCloud}
               onClick={syncNowToCloud}
-              className="px-4 py-2 rounded-xl border border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300 text-xs font-medium hover:bg-violet-500/20 disabled:opacity-60"
+              className="os-btn-secondary px-4 py-2 text-xs border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20"
             >
               {isSyncingCloud ? 'Syncing...' : 'Sync Progress to Cloud Now'}
             </button>
@@ -697,20 +710,20 @@ export const SettingsPage: React.FC = () => {
                 value={cloudUrl}
                 onChange={(e) => setCloudUrl(e.target.value)}
                 placeholder="https://your-project.supabase.co"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               />
               <input
                 type="text"
                 value={cloudKey}
                 onChange={(e) => setCloudKey(e.target.value)}
                 placeholder="Publishable / Public anon key"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               />
             </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={handleSaveCloud}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+                className="os-btn-secondary px-4 py-2 text-xs"
               >
                 Test &amp; Save Supabase Config
               </button>
@@ -720,31 +733,41 @@ export const SettingsPage: React.FC = () => {
         )}
       </section>
 
+      {/* Creator Profile */}
+      <CreatorProfileCard showAboutLink={false} />
+
       {/* About & Privacy Links */}
-      <div className="flex flex-wrap items-center gap-6 text-xs text-slate-500 dark:text-slate-400">
-        <Link to="/about" className="hover:text-slate-900 dark:hover:text-white underline">
+      <div className="flex flex-wrap items-center gap-6 text-xs text-slate-500 dark:text-slate-400 pb-4">
+        <Link to="/about" className="hover:text-slate-900 dark:hover:text-white underline underline-offset-2">
           About HSC Study OS
         </Link>
-        <Link to="/privacy" className="hover:text-slate-900 dark:hover:text-white underline">
+        <Link to="/privacy" className="hover:text-slate-900 dark:hover:text-white underline underline-offset-2">
           Privacy Policy
         </Link>
-        <Link to="/" className="hover:text-slate-900 dark:hover:text-white underline">
+        <Link to="/" className="hover:text-slate-900 dark:hover:text-white underline underline-offset-2">
           Public Landing Page
         </Link>
       </div>
 
       {/* Confirm Wipe Modal */}
       {confirmResetOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6">
-            <h3 className="font-display text-lg font-semibold">Clear All Study Data?</h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        <div
+          className="os-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmResetOpen(false);
+          }}
+        >
+          <div className="os-modal-panel max-w-sm p-6">
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+              Clear All Study Data?
+            </h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               This permanently erases all subjects, chapters, notes, sessions, exams, and planner tasks stored on this device. Export a JSON backup first if you want to keep a copy.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setConfirmResetOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm"
+                className="os-btn-secondary px-4 py-2 text-sm"
               >
                 Cancel
               </button>
@@ -754,7 +777,7 @@ export const SettingsPage: React.FC = () => {
                   setConfirmResetOpen(false);
                   navigate('/onboarding');
                 }}
-                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-medium"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition-colors"
               >
                 Yes, Clear Everything
               </button>
@@ -765,16 +788,23 @@ export const SettingsPage: React.FC = () => {
 
       {/* Confirm Restore Default Group Syllabus */}
       {confirmRestoreGroupOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6">
-            <h3 className="font-display text-lg font-semibold">Restore {draftGroup} Default Syllabus?</h3>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+        <div
+          className="os-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmRestoreGroupOpen(false);
+          }}
+        >
+          <div className="os-modal-panel max-w-sm p-6">
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+              Restore {draftGroup} Default Syllabus?
+            </h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Adds any missing default NCTB subjects and chapters for {draftGroup}. Existing progress, notes, sessions, and exams will NOT be deleted.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setConfirmRestoreGroupOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm"
+                className="os-btn-secondary px-4 py-2 text-sm"
               >
                 Cancel
               </button>
@@ -783,7 +813,7 @@ export const SettingsPage: React.FC = () => {
                   await restoreDefaultSyllabusForGroup(draftGroup);
                   setConfirmRestoreGroupOpen(false);
                 }}
-                className="px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium"
+                className="os-btn-primary px-4 py-2 text-sm"
               >
                 Restore Defaults
               </button>

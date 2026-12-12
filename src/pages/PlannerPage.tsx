@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, Clock, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { addDaysLocal, formatLocalDate } from '../db/database';
@@ -14,7 +14,6 @@ export const PlannerPage: React.FC = () => {
   const [rescheduleTask, setRescheduleTask] = useState<StudyTask | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState(formatLocalDate(new Date()));
 
-  // Task form state
   const [title, setTitle] = useState('');
   const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? '');
   const [chapterId, setChapterId] = useState('');
@@ -25,6 +24,18 @@ export const PlannerPage: React.FC = () => {
   const [category, setCategory] = useState<StudyTaskCategory>('Study');
   const [estimatedMinutes, setEstimatedMinutes] = useState(60);
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!modalOpen && !rescheduleTask) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setModalOpen(false);
+        setRescheduleTask(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modalOpen, rescheduleTask]);
 
   const todayStr = formatLocalDate(new Date());
 
@@ -137,11 +148,11 @@ export const PlannerPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Smart Study Planner
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Planned: <span className="font-mono-tabular font-semibold">{formatMinutesToHours(plannedVsActual.planned)}</span> · Actual:{' '}
+            Planned: <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">{formatMinutesToHours(plannedVsActual.planned)}</span> · Actual:{' '}
             <span className="font-mono-tabular font-semibold text-emerald-500">{formatMinutesToHours(plannedVsActual.actual)}</span>
           </p>
         </div>
@@ -150,7 +161,7 @@ export const PlannerPage: React.FC = () => {
           {unfinishedPastCount > 0 && (
             <button
               onClick={handleRescheduleUnfinished}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-medium hover:bg-amber-500/15 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Move {unfinishedPastCount} Unfinished to Today</span>
@@ -162,7 +173,7 @@ export const PlannerPage: React.FC = () => {
               setSubjectId(subjects[0]?.id ?? '');
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium"
+            className="os-btn-primary px-4 py-2.5 text-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add Task</span>
@@ -172,15 +183,15 @@ export const PlannerPage: React.FC = () => {
 
       {/* View Switcher & Date Picker */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#141827] border border-slate-200 dark:border-white/8">
+        <div className="os-segmented">
           {(['daily', 'weekly', 'monthly'] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize transition-all ${
                 view === v
                   ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {v}
@@ -191,7 +202,7 @@ export const PlannerPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSelectedDate(todayStr)}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+            className="os-btn-secondary px-3 py-2 text-xs"
           >
             Today
           </button>
@@ -199,14 +210,14 @@ export const PlannerPage: React.FC = () => {
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] px-3 py-2 text-xs"
+            className="os-input px-3 py-2 text-xs"
           />
         </div>
       </div>
 
       {/* Daily View */}
       {view === 'daily' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] divide-y divide-slate-100 dark:divide-white/6">
+        <div className="os-card divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
           {dailyTasks.length === 0 ? (
             <div className="p-10 text-center">
               <p className="text-sm text-slate-500">No study tasks scheduled for {selectedDate}.</p>
@@ -215,7 +226,7 @@ export const PlannerPage: React.FC = () => {
                   setTaskDate(selectedDate);
                   setModalOpen(true);
                 }}
-                className="mt-3 px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-medium"
+                className="os-btn-primary mt-3 px-4 py-2 text-xs"
               >
                 Schedule First Task
               </button>
@@ -228,15 +239,15 @@ export const PlannerPage: React.FC = () => {
               return (
                 <div
                   key={task.id}
-                  className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <button
                       onClick={() => handleStatusChange(task, isDone ? 'Pending' : 'Completed')}
-                      className="mt-0.5 shrink-0"
+                      className="mt-0.5 shrink-0 min-w-[24px] min-h-[24px]"
                     >
                       <CheckCircle2
-                        className={`w-5 h-5 ${
+                        className={`w-5 h-5 transition-colors ${
                           isDone ? 'text-emerald-500' : 'text-slate-400 hover:text-violet-500'
                         }`}
                       />
@@ -258,7 +269,7 @@ export const PlannerPage: React.FC = () => {
                     <select
                       value={task.status}
                       onChange={(e) => handleStatusChange(task, e.target.value as StudyTaskStatus)}
-                      className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-1.5 text-xs"
+                      className="os-input px-2.5 py-1.5 text-xs"
                     >
                       {['Pending', 'In Progress', 'Completed', 'Cancelled'].map((s) => (
                         <option key={s} value={s}>{s}</option>
@@ -270,14 +281,14 @@ export const PlannerPage: React.FC = () => {
                         setRescheduleDate(task.date);
                       }}
                       title="Reschedule"
-                      className="p-2 rounded-lg text-slate-400 hover:text-violet-500"
+                      className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-violet-500 hover:bg-slate-100 dark:hover:bg-white/5"
                     >
                       <Calendar className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => removeTask(task.id)}
                       title="Delete task"
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-500"
+                      className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -289,7 +300,7 @@ export const PlannerPage: React.FC = () => {
         </div>
       )}
 
-      {/* Weekly View (with Drag-and-Drop on Desktop) */}
+      {/* Weekly View */}
       {view === 'weekly' && (
         <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
           {weekDates.map((d) => {
@@ -303,11 +314,11 @@ export const PlannerPage: React.FC = () => {
                 onDrop={(e) => handleDropOnDate(e, d)}
                 className={`rounded-2xl border p-3 min-h-[200px] flex flex-col ${
                   isToday
-                    ? 'border-violet-500/50 bg-violet-500/5'
-                    : 'border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827]'
+                    ? 'border-violet-500/50 bg-violet-500/[0.06]'
+                    : 'border-slate-200/85 dark:border-white/[0.08] bg-white/95 dark:bg-[#141827]/95'
                 }`}
               >
-                <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-100 dark:border-white/6">
+                <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-100 dark:border-white/[0.06]">
                   <span className="text-xs font-semibold">
                     {dt.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}
                   </span>
@@ -316,7 +327,7 @@ export const PlannerPage: React.FC = () => {
                       setTaskDate(d);
                       setModalOpen(true);
                     }}
-                    className="text-xs text-violet-500 hover:underline"
+                    className="text-xs font-semibold text-violet-500 hover:underline px-1.5"
                   >
                     +
                   </button>
@@ -331,7 +342,7 @@ export const PlannerPage: React.FC = () => {
                         setRescheduleTask(t);
                         setRescheduleDate(t.date);
                       }}
-                      className="p-2 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] text-xs cursor-grab active:cursor-grabbing"
+                      className="os-surface-subtle p-2 text-xs cursor-grab active:cursor-grabbing hover:border-violet-500/40"
                     >
                       <div className={`font-medium truncate ${t.status === 'Completed' ? 'line-through text-slate-400' : ''}`}>
                         {t.title}
@@ -351,7 +362,7 @@ export const PlannerPage: React.FC = () => {
 
       {/* Monthly View */}
       {view === 'monthly' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
+        <div className="os-card p-4">
           <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-slate-500 mb-2">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div key={d}>{d}</div>
@@ -374,7 +385,7 @@ export const PlannerPage: React.FC = () => {
                   className={`h-20 p-1.5 rounded-xl border text-left flex flex-col justify-between transition-colors ${
                     isToday
                       ? 'border-violet-500 bg-violet-500/10'
-                      : 'border-slate-200 dark:border-white/6 hover:border-violet-500/40'
+                      : 'border-slate-200 dark:border-white/[0.07] hover:border-violet-500/40'
                   }`}
                 >
                   <span className="font-mono-tabular text-xs font-semibold">{Number(d.slice(-2))}</span>
@@ -392,10 +403,11 @@ export const PlannerPage: React.FC = () => {
 
       {/* Add Task Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div className="os-modal-backdrop" onClick={() => setModalOpen(false)}>
           <form
             onSubmit={handleCreateTask}
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-3.5 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+            className="os-modal-panel max-w-md p-6 space-y-3.5 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Schedule Study Task</h3>
@@ -409,7 +421,7 @@ export const PlannerPage: React.FC = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Task title (e.g., Complete Vector CQ set)"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3 py-2.5 text-sm"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <select
@@ -418,7 +430,7 @@ export const PlannerPage: React.FC = () => {
                   setSubjectId(e.target.value);
                   setChapterId('');
                 }}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>{s.shortName}</option>
@@ -427,7 +439,7 @@ export const PlannerPage: React.FC = () => {
               <select
                 value={chapterId}
                 onChange={(e) => setChapterId(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               >
                 <option value="">Any Chapter</option>
                 {modalChapters.map((c) => (
@@ -440,26 +452,26 @@ export const PlannerPage: React.FC = () => {
                 type="date"
                 value={taskDate}
                 onChange={(e) => setTaskDate(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               />
               <input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               />
               <input
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as StudyTaskCategory)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               >
                 {['Study', 'Revision', 'Exam Prep', 'Homework', 'Deadline'].map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -468,7 +480,7 @@ export const PlannerPage: React.FC = () => {
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
@@ -480,7 +492,7 @@ export const PlannerPage: React.FC = () => {
                 value={estimatedMinutes}
                 onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
                 placeholder="Mins"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs font-mono-tabular"
+                className="os-input px-2.5 py-2 text-xs font-mono-tabular"
               />
             </div>
             <input
@@ -488,13 +500,13 @@ export const PlannerPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional notes"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+              className="os-input w-full px-3 py-2 text-xs"
             />
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button type="button" onClick={() => setModalOpen(false)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium">
+              <button type="submit" className="os-btn-primary px-5 py-2 text-sm">
                 Save Task
               </button>
             </div>
@@ -502,20 +514,20 @@ export const PlannerPage: React.FC = () => {
         </div>
       )}
 
-      {/* Mobile-friendly Reschedule Modal */}
+      {/* Reschedule Modal */}
       {rescheduleTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-4">
+        <div className="os-modal-backdrop" onClick={() => setRescheduleTask(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="os-modal-panel max-w-sm p-6 space-y-4">
             <h3 className="font-display text-base font-semibold">Reschedule Task</h3>
             <p className="text-xs text-slate-500">{rescheduleTask.title}</p>
             <input
               type="date"
               value={rescheduleDate}
               onChange={(e) => setRescheduleDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+              className="os-input w-full px-3 py-2.5 text-sm"
             />
             <div className="flex justify-end gap-2">
-              <button onClick={() => setRescheduleTask(null)} className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm">
+              <button onClick={() => setRescheduleTask(null)} className="os-btn-secondary px-4 py-2 text-sm">
                 Cancel
               </button>
               <button
@@ -524,7 +536,7 @@ export const PlannerPage: React.FC = () => {
                   setRescheduleTask(null);
                   pushToast({ title: 'Task Rescheduled', description: `Moved to ${rescheduleDate}`, tone: 'success' });
                 }}
-                className="px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium"
+                className="os-btn-primary px-4 py-2 text-sm"
               >
                 Move Task
               </button>

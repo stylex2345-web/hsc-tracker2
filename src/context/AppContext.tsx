@@ -77,6 +77,10 @@ import {
   signUpWithEmail,
   subscribeAuthState,
 } from '../services/cloudSyncService';
+import {
+  subscribeVisitorCounters,
+  VisitorStatsSnapshot,
+} from '../services/visitorService';
 
 export interface ToastMessage {
   id: string;
@@ -104,6 +108,7 @@ interface AppContextValue {
   authLoading: boolean;
   isSyncingCloud: boolean;
   cloudBackupUpdatedAt: string | null;
+  visitorStats: VisitorStatsSnapshot;
   toasts: ToastMessage[];
   activeTimer: ActiveTimerState | null;
   timerElapsedMs: number;
@@ -212,6 +217,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
   const [cloudBackupUpdatedAt, setCloudBackupUpdatedAt] = useState<string | null>(null);
+  const [visitorStats, setVisitorStats] = useState<VisitorStatsSnapshot>({
+    liveVisitors: null,
+    totalVisitors: null,
+    connectionState: 'unconfigured',
+    needsSchemaSetup: false,
+  });
   const [activeTimer, setActiveTimer] = useState<ActiveTimerState | null>(null);
   const [timerElapsedMs, setTimerElapsedMs] = useState(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -355,6 +366,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       active = false;
       unsub();
     };
+  }, [effectiveCloudConfig.enabled, effectiveCloudConfig.supabaseUrl, effectiveCloudConfig.supabaseAnonKey]);
+
+  // Global Supabase Realtime Live Visitor Presence + Atomic Total Visitors counter
+  useEffect(() => {
+    const unsub = subscribeVisitorCounters(effectiveCloudConfig, (patch) => {
+      setVisitorStats((prev) => ({ ...prev, ...patch }));
+    });
+    return () => unsub();
   }, [effectiveCloudConfig.enabled, effectiveCloudConfig.supabaseUrl, effectiveCloudConfig.supabaseAnonKey]);
 
   // Native Android initialization
@@ -1285,6 +1304,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     authLoading,
     isSyncingCloud,
     cloudBackupUpdatedAt,
+    visitorStats,
     toasts,
     activeTimer,
     timerElapsedMs,

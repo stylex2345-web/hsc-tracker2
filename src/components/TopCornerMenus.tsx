@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bug,
+  Check,
+  Copy,
   ExternalLink,
   GraduationCap,
   LayoutDashboard,
+  Mail,
   MessageSquarePlus,
   Settings,
   ShieldCheck,
@@ -13,7 +16,12 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { CREATOR_FACEBOOK_URL, CREATOR_NAME } from './CreatorProfileCard';
+import {
+  CREATOR_EMAIL,
+  CREATOR_FACEBOOK_URL,
+  CREATOR_MAILTO_URL,
+  CREATOR_NAME,
+} from './CreatorProfileCard';
 
 interface TopCornerMenusProps {
   variant?: 'workspace' | 'landing';
@@ -23,7 +31,18 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
   const { profile, authUser } = useApp();
   const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState<'profile' | 'creator' | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleCopyCreatorEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CREATOR_EMAIL);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      // Clipboard blocked; mailto link remains available
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -56,10 +75,10 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
         aria-expanded={openMenu === 'creator'}
         aria-label="Creator profile for suggestions and bug reports"
         title="Creator Profile (Suggestions & Bugs)"
-        className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border text-xs font-medium transition-all duration-150 active:scale-[0.97] whitespace-nowrap ${
           openMenu === 'creator'
-            ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-300'
-            : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-700 dark:text-slate-200 hover:border-violet-500/40'
+            ? 'border-violet-500/60 bg-violet-500/12 text-violet-700 dark:text-violet-200 shadow-xs'
+            : 'border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-[#1B2033] text-slate-700 dark:text-slate-200 hover:border-violet-500/40 hover:bg-white dark:hover:bg-[#222840]'
         }`}
       >
         <MessageSquarePlus className="w-3.5 h-3.5 text-violet-500 shrink-0" />
@@ -73,13 +92,13 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
         aria-expanded={openMenu === 'profile'}
         aria-label="Student profile"
         title="Student Profile"
-        className={`inline-flex items-center gap-2 h-9 pl-1.5 pr-2 sm:pr-3 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap ${
+        className={`inline-flex items-center gap-2 h-9 pl-1.5 pr-2 sm:pr-3 rounded-xl border text-xs font-medium transition-all duration-150 active:scale-[0.97] whitespace-nowrap ${
           openMenu === 'profile'
-            ? 'border-violet-500 bg-violet-500/12 text-violet-700 dark:text-violet-300'
-            : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] text-slate-800 dark:text-slate-100 hover:border-violet-500/40'
+            ? 'border-violet-500/60 bg-violet-500/12 text-violet-700 dark:text-violet-200 shadow-xs'
+            : 'border-slate-200/90 dark:border-white/10 bg-slate-50/90 dark:bg-[#1B2033] text-slate-800 dark:text-slate-100 hover:border-violet-500/40 hover:bg-white dark:hover:bg-[#222840]'
         }`}
       >
-        <span className="w-6 h-6 rounded-lg bg-violet-600/15 text-violet-600 dark:text-violet-300 font-display font-bold text-xs flex items-center justify-center shrink-0">
+        <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-violet-500/25 to-indigo-500/20 text-violet-700 dark:text-violet-200 font-display font-bold text-xs flex items-center justify-center shrink-0 ring-1 ring-inset ring-violet-500/20">
           {profile?.onboardingCompleted ? initialLetter : <User className="w-3.5 h-3.5" />}
         </span>
         <span className="hidden md:inline max-w-[100px] truncate">{displayName}</span>
@@ -90,10 +109,10 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
         <div
           role="dialog"
           aria-label="Creator profile and feedback"
-          className="absolute right-0 top-full mt-2 w-72 sm:w-80 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] shadow-xl p-4 z-50"
+          className="os-modal-panel absolute right-0 top-full mt-2 w-72 sm:w-80 p-4 z-50"
         >
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-violet-600/15 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-indigo-500/15 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0 ring-1 ring-inset ring-violet-500/25">
               <Bug className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -107,19 +126,43 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
           </div>
 
           <p className="mt-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Found a bug, syllabus issue, or have a feature suggestion for HSC Study OS? Reach out directly via the creator&apos;s Facebook profile.
+            Found a bug, syllabus issue, or have a feature suggestion for HSC Study OS? Email{' '}
+            <span className="font-medium text-slate-900 dark:text-white">{CREATOR_EMAIL}</span> or message on Facebook.
           </p>
 
           <div className="mt-4 flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <a
+                href={CREATOR_MAILTO_URL}
+                onClick={() => setOpenMenu(null)}
+                className="os-btn-primary flex-1 px-3.5 py-2.5 text-xs"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Send Email</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyCreatorEmail}
+                title={`Copy ${CREATOR_EMAIL}`}
+                aria-label="Copy creator email address"
+                className="os-btn-secondary h-[38px] px-3 text-xs"
+              >
+                {copiedEmail ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
             <a
               href={CREATOR_FACEBOOK_URL}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpenMenu(null)}
-              className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors"
+              className="os-btn-secondary w-full px-3.5 py-2 text-xs"
             >
               <span>Message on Facebook</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 text-violet-500" />
             </a>
             <button
               type="button"
@@ -127,7 +170,7 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
                 setOpenMenu(null);
                 navigate('/about');
               }}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
             >
               About HSC Study OS
             </button>
@@ -140,10 +183,10 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
         <div
           role="dialog"
           aria-label="Student profile menu"
-          className="absolute right-0 top-full mt-2 w-72 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] shadow-xl p-4 z-50"
+          className="os-modal-panel absolute right-0 top-full mt-2 w-72 p-4 z-50"
         >
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-white/8">
-            <div className="w-10 h-10 rounded-xl bg-violet-600/15 text-violet-600 dark:text-violet-300 font-display font-bold text-base flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-indigo-500/15 text-violet-700 dark:text-violet-200 font-display font-bold text-base flex items-center justify-center shrink-0 ring-1 ring-inset ring-violet-500/25">
               {profile?.onboardingCompleted ? initialLetter : <User className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
@@ -195,7 +238,7 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
                       setOpenMenu(null);
                       navigate('/dashboard');
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors"
+                    className="os-btn-primary w-full px-3.5 py-2.5 text-xs"
                   >
                     <LayoutDashboard className="w-3.5 h-3.5" />
                     <span>Open Dashboard</span>
@@ -207,7 +250,7 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
                     setOpenMenu(null);
                     navigate('/settings');
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+                  className="os-btn-secondary w-full px-3.5 py-2 text-xs"
                 >
                   <Settings className="w-3.5 h-3.5 text-violet-500" />
                   <span>Edit Profile &amp; Subjects</span>
@@ -220,7 +263,7 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
                   setOpenMenu(null);
                   navigate('/onboarding');
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors"
+                className="os-btn-primary w-full px-3.5 py-2.5 text-xs"
               >
                 <GraduationCap className="w-3.5 h-3.5" />
                 <span>Set Up Student Profile</span>
@@ -232,7 +275,7 @@ export const TopCornerMenus: React.FC<TopCornerMenusProps> = ({ variant = 'works
                 setOpenMenu(null);
                 navigate('/account');
               }}
-              className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+              className="os-btn-secondary w-full px-3.5 py-2 text-xs"
             >
               {authUser ? (
                 <>

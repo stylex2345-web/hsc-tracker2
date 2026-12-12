@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Info, Plus, Search, Upload, X } from 'lucide-react';
+import { ChevronRight, Download, Info, Plus, Search, Upload, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatMinutesToHours, getSubjectCompletion } from '../services/analyticsService';
 import { SubjectIcon } from '../components/SubjectIcon';
@@ -40,11 +40,21 @@ export const SubjectsPage: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!addModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAddModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [addModalOpen]);
+
   const filtered = useMemo(() => {
     return subjects.filter((s) => {
       const matchesQuery =
         s.name.toLowerCase().includes(query.toLowerCase()) ||
-        s.code.toLowerCase().includes(query.toLowerCase());
+        s.code.toLowerCase().includes(query.toLowerCase()) ||
+        (s.banglaName?.toLowerCase().includes(query.toLowerCase()) ?? false);
       const matchesCat = categoryFilter === 'All' || s.category === categoryFilter;
       return matchesQuery && matchesCat;
     });
@@ -217,11 +227,11 @@ export const SubjectsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            My Subjects & Syllabus
+          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            My Subjects &amp; Syllabus
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Manage 1st & 2nd paper chapters, topics, and syllabus versions.
+            Manage 1st &amp; 2nd paper chapters, topics, and syllabus versions.
           </p>
         </div>
 
@@ -235,21 +245,21 @@ export const SubjectsPage: React.FC = () => {
           />
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] text-xs font-medium hover:bg-slate-100 dark:hover:bg-[#1B2033]"
+            className="os-btn-secondary px-3.5 py-2 text-xs"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Import JSON</span>
           </button>
           <button
             onClick={handleExportSyllabusJson}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] text-xs font-medium hover:bg-slate-100 dark:hover:bg-[#1B2033]"
+            className="os-btn-secondary px-3.5 py-2 text-xs"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export JSON</span>
           </button>
           <button
             onClick={() => setAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
+            className="os-btn-primary px-4 py-2 text-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add Subject</span>
@@ -258,9 +268,11 @@ export const SubjectsPage: React.FC = () => {
       </div>
 
       {/* NCTB Syllabus & Verification Notice */}
-      <div className="rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] px-4 py-3 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-300">
-        <Info className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-        <span>
+      <div className="os-card px-4 py-3 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-300">
+        <div className="w-6 h-6 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0 mt-0.5">
+          <Info className="w-3.5 h-3.5 text-sky-500" />
+        </div>
+        <span className="leading-relaxed">
           <strong>NCTB Syllabus Database:</strong> Core Science, Business Studies, Humanities, and Compulsory subjects are populated from official NCTB textbook chapters with Bangla &amp; English titles. Any subject marked <em>UNVERIFIED</em> has no invented chapters — open it to add your textbook chapters directly.
         </span>
       </div>
@@ -268,22 +280,22 @@ export const SubjectsPage: React.FC = () => {
       {/* Search & Filter Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search subjects or codes..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] text-sm"
+            className="os-input w-full pl-10 pr-4 py-2.5 text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#141827] border border-slate-200 dark:border-white/8 overflow-x-auto">
+        <div className="os-segmented overflow-x-auto">
           {['All', 'Compulsory', 'Science', 'Business Studies', 'Humanities', 'Custom'].map((cat) => (
             <button
               key={cat}
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 categoryFilter === cat
                   ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -297,7 +309,7 @@ export const SubjectsPage: React.FC = () => {
 
       {/* Subject Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-10 text-center">
+        <div className="os-card p-10 text-center">
           <p className="text-sm text-slate-600 dark:text-slate-400">
             No matching subjects found. Add a subject from the HSC catalog or create a custom one.
           </p>
@@ -316,19 +328,19 @@ export const SubjectsPage: React.FC = () => {
               <button
                 key={subj.id}
                 onClick={() => navigate(`/subjects/${subj.id}`)}
-                className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] hover:border-violet-500/40 p-5 text-left transition-colors flex flex-col justify-between"
+                className="os-card os-card-interactive p-5 text-left flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${subj.color}20` }}
+                        className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-inset ring-black/5 dark:ring-white/10"
+                        style={{ backgroundColor: `${subj.color}1F` }}
                       >
                         <SubjectIcon name={subj.iconName} className="w-5 h-5" color={subj.color} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white truncate">
+                        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white truncate group-hover:text-violet-600 dark:group-hover:text-violet-300 transition-colors">
                           {subj.name}
                         </h3>
                         {subj.banglaName && (
@@ -336,7 +348,7 @@ export const SubjectsPage: React.FC = () => {
                             {subj.banglaName}
                           </p>
                         )}
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                           {subj.code} · {subj.paper}
                           {subj.isOptional ? ' · Optional (4th)' : ''}
                           {subj.verificationStatus === 'unverified' ? ' · UNVERIFIED' : ''}
@@ -349,7 +361,7 @@ export const SubjectsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="mt-4 h-1.5 rounded-full bg-slate-100 dark:bg-white/8 overflow-hidden">
+                  <div className="mt-4 h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.08] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{ width: `${pct}%`, backgroundColor: subj.color }}
@@ -357,12 +369,15 @@ export const SubjectsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/6 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span>
                     {completed}/{subjChapters.length} chapters
                   </span>
-                  <span>
-                    {formatMinutesToHours(totalMinutes)} · {formatSyllabusVersionLabel(subj.syllabusVersion)}
+                  <span className="flex items-center gap-1.5">
+                    <span>
+                      {formatMinutesToHours(totalMinutes)} · {formatSyllabusVersionLabel(subj.syllabusVersion)}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 group-hover:text-violet-500 transition-all" />
                   </span>
                 </div>
               </button>
@@ -373,27 +388,34 @@ export const SubjectsPage: React.FC = () => {
 
       {/* Add Subject Modal */}
       {addModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 max-h-[88vh] overflow-y-auto">
+        <div
+          className="os-modal-backdrop"
+          onClick={() => setAddModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="os-modal-panel max-w-lg p-6 max-h-[88vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-lg font-semibold">Add Subject</h2>
               <button
                 onClick={() => setAddModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label="Close modal"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="mb-6">
-              <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
                 <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Add from HSC Catalog
                 </h3>
                 <select
                   value={catalogFilter}
                   onChange={(e) => setCatalogFilter(e.target.value)}
-                  className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-1 text-xs"
+                  className="os-input px-2.5 py-1 text-xs"
                 >
                   <option value="All">All Groups</option>
                   <option value="Compulsory">Compulsory</option>
@@ -411,9 +433,9 @@ export const SubjectsPage: React.FC = () => {
                   <button
                     key={tpl.code}
                     onClick={() => handleAddFromCatalog(tpl.code)}
-                    className="p-2.5 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] hover:border-violet-500/40 text-left"
+                    className="os-surface-subtle p-2.5 hover:border-violet-500/45 text-left transition-colors"
                   >
-                    <div className="text-xs font-medium truncate">+ {tpl.name}</div>
+                    <div className="text-xs font-medium truncate text-slate-900 dark:text-white">+ {tpl.name}</div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                       {tpl.verificationStatus === 'unverified'
                         ? 'UNVERIFIED · Add chapters manually'
@@ -434,7 +456,7 @@ export const SubjectsPage: React.FC = () => {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Subject name (e.g., Statistics 1st Paper)"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+                className="os-input w-full px-3 py-2.5 text-sm"
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -442,12 +464,12 @@ export const SubjectsPage: React.FC = () => {
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
                   placeholder="Code (e.g., STAT-1)"
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+                  className="os-input px-3 py-2.5 text-sm"
                 />
                 <select
                   value={newPaper}
                   onChange={(e) => setNewPaper(e.target.value as Subject['paper'])}
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+                  className="os-input px-3 py-2.5 text-sm"
                 >
                   <option value="1st Paper">1st Paper</option>
                   <option value="2nd Paper">2nd Paper</option>
@@ -461,7 +483,8 @@ export const SubjectsPage: React.FC = () => {
                       type="button"
                       key={c}
                       onClick={() => setNewColor(c)}
-                      className={`w-6 h-6 rounded-full ${newColor === c ? 'ring-2 ring-offset-2 ring-violet-500' : ''}`}
+                      aria-label={`Select color ${c}`}
+                      className={`w-6 h-6 rounded-full transition-transform ${newColor === c ? 'ring-2 ring-offset-2 ring-violet-500 scale-110' : ''}`}
                       style={{ backgroundColor: c }}
                     />
                   ))}
@@ -480,13 +503,13 @@ export const SubjectsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm"
+                  className="os-btn-secondary px-4 py-2 text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium"
+                  className="os-btn-primary px-5 py-2 text-sm"
                 >
                   Create Subject
                 </button>

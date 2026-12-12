@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -6,10 +6,13 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Flame,
+  Layers,
   Plus,
   RefreshCw,
+  Target,
   Timer,
   X,
 } from 'lucide-react';
@@ -17,6 +20,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -33,6 +37,9 @@ import {
 import { addDaysLocal, formatLocalDate } from '../db/database';
 import { ProgressRing } from '../components/ProgressRing';
 import { SubjectIcon } from '../components/SubjectIcon';
+import { VisitorCounterStrip } from '../components/VisitorCounterStrip';
+
+const QUICK_DURATION_PRESETS = [25, 45, 60, 90];
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -43,18 +50,29 @@ export const DashboardPage: React.FC = () => {
     sessions,
     revisions,
     exams,
+    resolvedDark,
     addOrUpdateTask,
     recordStudySession,
     completeRevision,
     pushToast,
   } = useApp();
   const navigate = useNavigate();
+  const barGradId = useId();
 
   const [quickSessionOpen, setQuickSessionOpen] = useState(false);
   const [qsSubjectId, setQsSubjectId] = useState(subjects[0]?.id ?? '');
   const [qsChapterId, setQsChapterId] = useState('');
   const [qsMinutes, setQsMinutes] = useState(45);
   const [qsNotes, setQsNotes] = useState('');
+
+  useEffect(() => {
+    if (!quickSessionOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuickSessionOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickSessionOpen]);
 
   const summary = useMemo(
     () => computeDashboardSummary(profile, subjects, chapters, tasks, sessions, revisions, exams),
@@ -80,7 +98,6 @@ export const DashboardPage: React.FC = () => {
     []
   );
 
-  // Weekly activity chart data (last 7 days)
   const weeklyChartData = useMemo(() => {
     const todayStr = formatLocalDate(new Date());
     const rows = [];
@@ -99,7 +116,6 @@ export const DashboardPage: React.FC = () => {
     return rows;
   }, [sessions]);
 
-  // Continue studying & recently studied
   const continueChapters = useMemo(() => {
     return chapters
       .filter((c) => c.status === 'In Progress' || c.status === 'Started')
@@ -128,7 +144,6 @@ export const DashboardPage: React.FC = () => {
     return [...summary.overdueRevisions, ...summary.dueTodayRevisions].slice(0, 5);
   }, [summary.overdueRevisions, summary.dueTodayRevisions]);
 
-  // Grounded academic prompt
   const academicFocusPrompt = useMemo(() => {
     if (summary.overdueRevisions.length > 0) {
       return `You have ${summary.overdueRevisions.length} overdue revision${summary.overdueRevisions.length > 1 ? 's' : ''}. Clearing a short review cycle keeps retention sharp.`;
@@ -182,26 +197,49 @@ export const DashboardPage: React.FC = () => {
     [chapters, qsSubjectId, subjects]
   );
 
+  const dailyGoalHours = Number((summary.dailyGoalMinutes / 60).toFixed(1));
+
   return (
     <div className="space-y-6">
-      {/* Top Greeting & Countdown Strip */}
-      <section className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+      {/* Command Header */}
+      <section className="os-card os-hero-glow p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {todayFormatted} · {profile?.academicYear ?? 'HSC'} · {profile?.board ?? 'Dhaka'} Board
           </p>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {greeting}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{academicFocusPrompt}</p>
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+            {academicFocusPrompt}
+          </p>
+
+          <div className="mt-4 max-w-md">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">
+                Today&apos;s Target ({formatMinutesToHours(summary.todayMinutes)} / {formatMinutesToHours(summary.dailyGoalMinutes)})
+              </span>
+              <span className="font-mono-tabular font-semibold text-violet-600 dark:text-violet-300">
+                {summary.dailyGoalPercent}%
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-400 transition-all duration-500"
+                style={{ width: `${summary.dailyGoalPercent}%` }}
+              />
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {daysUntilExam !== null && (
-            <div className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] flex items-center gap-3">
-              <Calendar className="w-4 h-4 text-sky-500" />
+            <div className="os-surface-subtle px-4 py-2.5 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4 text-sky-500" />
+              </div>
               <div>
-                <div className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white">
+                <div className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white leading-tight">
                   {daysUntilExam >= 0 ? `${daysUntilExam} days` : 'Exam period'}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">HSC Countdown</div>
@@ -213,14 +251,14 @@ export const DashboardPage: React.FC = () => {
               setQsSubjectId(subjects[0]?.id ?? '');
               setQuickSessionOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors whitespace-nowrap"
+            className="os-btn-primary px-4 py-2.5 text-sm whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Log Study Session</span>
           </button>
           <button
             onClick={() => navigate('/timer')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] hover:bg-slate-100 dark:hover:bg-[#1B2033] text-sm font-medium transition-colors whitespace-nowrap"
+            className="os-btn-secondary px-4 py-2.5 text-sm whitespace-nowrap"
           >
             <Timer className="w-4 h-4 text-violet-500" />
             <span>Start Timer</span>
@@ -228,10 +266,16 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Live & Total Visitors */}
+      <VisitorCounterStrip variant="dashboard" />
+
       {/* 6 Core Dashboard Metric Cards */}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Overall Progress</div>
+        <div className="os-card os-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Overall Progress</span>
+            <Layers className="w-3.5 h-3.5 text-violet-500" />
+          </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
             {summary.overallProgress}%
           </div>
@@ -240,8 +284,11 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Today&apos;s Study Time</div>
+        <div className="os-card os-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Today&apos;s Study</span>
+            <Clock className="w-3.5 h-3.5 text-sky-500" />
+          </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
             {formatMinutesToHours(summary.todayMinutes)}
           </div>
@@ -250,21 +297,24 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Daily Goal</div>
+        <div className="os-card os-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Daily Goal</span>
+            <Target className="w-3.5 h-3.5 text-indigo-500" />
+          </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
             {summary.dailyGoalPercent}%
           </div>
           <div className="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full bg-violet-500 rounded-full"
+              className="h-full bg-gradient-to-r from-violet-500 to-sky-400 rounded-full transition-all duration-300"
               style={{ width: `${summary.dailyGoalPercent}%` }}
             />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+        <div className="os-card os-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Study Streak</span>
             <Flame className="w-3.5 h-3.5 text-amber-500" />
           </div>
@@ -276,23 +326,29 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Completed Chapters</div>
+        <div className="os-card os-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Completed</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+          </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-emerald-600 dark:text-emerald-400">
             {summary.completedChapters}
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            of {summary.totalChapters} total
+            of {summary.totalChapters} chapters
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Remaining Chapters</div>
+        <div className="os-card os-card-interactive p-4">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Remaining</span>
+            <RefreshCw className="w-3.5 h-3.5 text-slate-400" />
+          </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
             {summary.remainingChapters}
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            {summary.revisionPendingChapters} revision pending
+            {summary.revisionPendingChapters} revision due
           </div>
         </div>
       </section>
@@ -300,7 +356,7 @@ export const DashboardPage: React.FC = () => {
       {/* Main Analytics + Ring Row */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Overall Ring & Subject Progress Bars */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 flex flex-col">
+        <div className="lg:col-span-5 os-card p-6 flex flex-col">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold">Syllabus Mastery</h2>
             <button
@@ -315,28 +371,31 @@ export const DashboardPage: React.FC = () => {
           <div className="my-5 flex items-center gap-6">
             <ProgressRing
               value={summary.overallProgress}
-              size={126}
+              size={130}
               strokeWidth={10}
               sublabel="Syllabus"
             />
-            <div className="space-y-1.5 text-xs">
-              <div className="text-slate-600 dark:text-slate-300">
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
                 <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
                   {summary.completedChapters}
-                </span>{' '}
-                completed
+                </span>
+                <span>completed</span>
               </div>
-              <div className="text-slate-600 dark:text-slate-300">
+              <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" aria-hidden="true" />
                 <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
                   {summary.inProgressChapters}
-                </span>{' '}
-                in progress
+                </span>
+                <span>in progress</span>
               </div>
-              <div className="text-slate-600 dark:text-slate-300">
+              <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0" aria-hidden="true" />
                 <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
                   {summary.remainingChapters}
-                </span>{' '}
-                remaining
+                </span>
+                <span>remaining</span>
               </div>
             </div>
           </div>
@@ -348,17 +407,22 @@ export const DashboardPage: React.FC = () => {
                 <button
                   key={subj.id}
                   onClick={() => navigate(`/subjects/${subj.id}`)}
-                  className="w-full text-left group"
+                  className="w-full text-left group p-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
                 >
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-violet-500 transition-colors truncate">
-                      {subj.shortName}
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-violet-600 dark:group-hover:text-violet-300 transition-colors truncate flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: subj.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{subj.shortName}</span>
                     </span>
                     <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
                       {pct}%
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/8 overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.07] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{ width: `${pct}%`, backgroundColor: subj.color }}
@@ -376,12 +440,12 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Weekly Activity Chart */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 flex flex-col">
+        <div className="lg:col-span-7 os-card p-6 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-base font-semibold">Weekly Study Activity</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Hours logged over the last 7 days · Goal {(summary.dailyGoalMinutes / 60).toFixed(1)}h/day
+                Hours logged over the last 7 days · Goal {dailyGoalHours}h/day
               </p>
             </div>
             <button
@@ -393,24 +457,57 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex-1 min-h-[240px]">
+          <div className="flex-1 min-h-[245px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyChartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: '#94A3B8' }} axisLine={false} tickLine={false} unit="h" />
+              <BarChart data={weeklyChartData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
+                <defs>
+                  <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#A78BFA" stopOpacity={0.95} />
+                    <stop offset="100%" stopColor="#6366F1" stopOpacity={0.75} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={resolvedDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)'}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="day"
+                  tick={{ fontSize: 12, fill: resolvedDark ? '#94A3B8' : '#64748B' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fill: resolvedDark ? '#94A3B8' : '#64748B' }}
+                  axisLine={false}
+                  tickLine={false}
+                  unit="h"
+                />
+                {dailyGoalHours > 0 && (
+                  <ReferenceLine
+                    y={dailyGoalHours}
+                    stroke="#38BDF8"
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.7}
+                  />
+                )}
                 <Tooltip
-                  cursor={{ fill: 'rgba(139,92,246,0.08)' }}
+                  cursor={{ fill: resolvedDark ? 'rgba(139,92,246,0.09)' : 'rgba(99,102,241,0.06)' }}
                   contentStyle={{
-                    backgroundColor: '#141827',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    backgroundColor: resolvedDark ? '#141827' : '#FFFFFF',
+                    border: resolvedDark
+                      ? '1px solid rgba(255,255,255,0.12)'
+                      : '1px solid rgba(15,23,42,0.1)',
                     borderRadius: '12px',
-                    color: '#F8FAFC',
+                    color: resolvedDark ? '#F8FAFC' : '#0F172A',
                     fontSize: '12px',
+                    boxShadow: resolvedDark
+                      ? '0 10px 30px rgba(0,0,0,0.4)'
+                      : '0 10px 25px rgba(15,23,42,0.08)',
                   }}
                   formatter={(value) => [`${Number(value ?? 0)} hrs`, 'Studied']}
                 />
-                <Bar dataKey="hours" fill="#8B5CF6" radius={[6, 6, 0, 0]} maxBarSize={38} />
+                <Bar dataKey="hours" fill={`url(#${barGradId})`} radius={[8, 8, 2, 2]} maxBarSize={40} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -420,7 +517,7 @@ export const DashboardPage: React.FC = () => {
       {/* Tasks, Continue Studying, Revisions */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Today's Tasks */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-base font-semibold">Today&apos;s Tasks</h2>
             <button
@@ -432,19 +529,19 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {summary.todayTasks.length === 0 ? (
-            <div className="py-8 text-center">
+            <div className="py-8 text-center my-auto">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 No tasks scheduled for today yet.
               </p>
               <button
                 onClick={() => navigate('/planner')}
-                className="mt-3 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+                className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
               >
                 Schedule Today
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/6">
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {summary.todayTasks.slice(0, 5).map((task) => {
                 const subj = subjects.find((s) => s.id === task.subjectId);
                 const done = task.status === 'Completed';
@@ -452,7 +549,7 @@ export const DashboardPage: React.FC = () => {
                   <button
                     key={task.id}
                     onClick={() => handleToggleTask(task.id)}
-                    className="w-full py-3 flex items-start gap-3 text-left group"
+                    className="w-full py-3 min-h-[44px] flex items-start gap-3 text-left group hover:bg-slate-50/70 dark:hover:bg-white/[0.02] -mx-2 px-2 rounded-xl transition-colors"
                   >
                     <CheckCircle2
                       className={`w-4 h-4 mt-0.5 shrink-0 transition-colors ${
@@ -479,14 +576,14 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Continue Studying & Recent Subjects */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-base font-semibold">Continue Studying</h2>
             <BookOpen className="w-4 h-4 text-slate-400" />
           </div>
 
           {continueChapters.length > 0 ? (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {continueChapters.map((ch) => {
                 const subj = subjects.find((s) => s.id === ch.subjectId);
                 const pct = getChapterCompletion(ch);
@@ -494,7 +591,7 @@ export const DashboardPage: React.FC = () => {
                   <button
                     key={ch.id}
                     onClick={() => navigate(`/chapters/${ch.id}`)}
-                    className="w-full p-3 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] hover:border-violet-500/40 transition-colors text-left"
+                    className="os-surface-subtle w-full p-3 hover:border-violet-500/40 transition-all text-left group active:scale-[0.99]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -504,21 +601,30 @@ export const DashboardPage: React.FC = () => {
                         {pct}%
                       </span>
                     </div>
-                    <div className="mt-1 text-sm font-medium text-slate-900 dark:text-white truncate">
-                      {ch.title}
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                        {ch.title}
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 group-hover:text-violet-500 transition-all shrink-0" />
+                    </div>
+                    <div className="mt-2 h-1 rounded-full bg-slate-200 dark:bg-white/[0.07] overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${pct}%`, backgroundColor: subj?.color ?? '#8B5CF6' }}
+                      />
                     </div>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="py-8 text-center">
+            <div className="py-8 text-center my-auto">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Open any subject chapter to begin tracking progress.
               </p>
               <button
                 onClick={() => navigate('/subjects')}
-                className="mt-3 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+                className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
               >
                 Browse Subjects
               </button>
@@ -526,7 +632,7 @@ export const DashboardPage: React.FC = () => {
           )}
 
           {recentlyStudiedSubjects.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/8">
+            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.07]">
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2.5">
                 Recently Studied Subjects
               </div>
@@ -535,7 +641,7 @@ export const DashboardPage: React.FC = () => {
                   <button
                     key={s.id}
                     onClick={() => navigate(`/subjects/${s.id}`)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/8 text-xs font-medium hover:border-violet-500/40"
+                    className="os-btn-secondary px-2.5 py-1.5 text-xs"
                   >
                     <SubjectIcon name={s.iconName} className="w-3.5 h-3.5" color={s.color} />
                     <span>{s.shortName}</span>
@@ -547,7 +653,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Quick Revision List */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-base font-semibold">Quick Revision Queue</h2>
             <button
@@ -559,7 +665,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {quickRevisions.length === 0 ? (
-            <div className="py-8 text-center">
+            <div className="py-8 text-center my-auto">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 No revisions due today. Completed chapters automatically schedule spaced reviews.
               </p>
@@ -572,7 +678,7 @@ export const DashboardPage: React.FC = () => {
                 return (
                   <div
                     key={rev.id}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] flex items-center justify-between gap-3"
+                    className="os-surface-subtle p-3 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium truncate text-slate-900 dark:text-white">
@@ -580,7 +686,7 @@ export const DashboardPage: React.FC = () => {
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         {subj?.shortName} · {rev.intervalDays}d cycle ·{' '}
-                        <span className={overdue ? 'text-rose-500 font-medium' : 'text-amber-500'}>
+                        <span className={overdue ? 'text-rose-500 font-semibold' : 'text-amber-500 font-medium'}>
                           {overdue ? 'Overdue' : 'Due today'}
                         </span>
                       </div>
@@ -588,7 +694,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                       onClick={() => completeRevision(rev.id)}
                       title="Mark revision completed"
-                      className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shrink-0 flex items-center gap-1"
+                      className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.97] text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-all"
                     >
                       <RefreshCw className="w-3 h-3" />
                       <span>Done</span>
@@ -603,10 +709,12 @@ export const DashboardPage: React.FC = () => {
 
       {/* Weak Chapters & Upcoming Exams */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
+              <div className="w-7 h-7 rounded-lg bg-amber-500/12 flex items-center justify-center">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+              </div>
               <h2 className="font-display text-base font-semibold">Weak Chapters Requiring Focus</h2>
             </div>
             <button
@@ -621,12 +729,12 @@ export const DashboardPage: React.FC = () => {
               No weak chapters detected yet. Chapters with low understanding, low test scores, or overdue revisions will appear here automatically.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/6">
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {summary.weakChapters.slice(0, 4).map((item) => (
                 <button
                   key={item.chapter.id}
                   onClick={() => navigate(`/chapters/${item.chapter.id}`)}
-                  className="w-full py-3 flex items-center justify-between gap-3 text-left hover:opacity-80"
+                  className="w-full py-3 min-h-[44px] flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-white/[0.02] -mx-2 px-2 rounded-xl transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-900 dark:text-white truncate">
@@ -645,11 +753,13 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5">
+        <div className="os-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-sky-500" />
-              <h2 className="font-display text-base font-semibold">Upcoming Exams & Deadlines</h2>
+              <div className="w-7 h-7 rounded-lg bg-sky-500/12 flex items-center justify-center">
+                <Clock className="w-3.5 h-3.5 text-sky-500" />
+              </div>
+              <h2 className="font-display text-base font-semibold">Upcoming Exams &amp; Deadlines</h2>
             </div>
             <button
               onClick={() => navigate('/exams')}
@@ -660,10 +770,10 @@ export const DashboardPage: React.FC = () => {
           </div>
           {summary.upcomingExams.length === 0 ? (
             <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
-              No upcoming exams logged. Add chapter tests or model tests in Exams & Tests.
+              No upcoming exams logged. Add chapter tests or model tests in Exams &amp; Tests.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/6">
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {summary.upcomingExams.slice(0, 4).map((ex) => {
                 const subj = subjects.find((s) => s.id === ex.subjectId);
                 const daysLeft = getDaysUntilExam(ex.date);
@@ -677,7 +787,7 @@ export const DashboardPage: React.FC = () => {
                         {subj?.shortName ?? 'Subject'} · {ex.examType} · {ex.totalMarks} marks
                       </div>
                     </div>
-                    <span className="font-mono-tabular text-xs font-medium text-sky-600 dark:text-sky-400 shrink-0">
+                    <span className="font-mono-tabular text-xs font-semibold text-sky-600 dark:text-sky-400 shrink-0">
                       {daysLeft === 0 ? 'Today' : `${daysLeft}d left`}
                     </span>
                   </div>
@@ -690,24 +800,29 @@ export const DashboardPage: React.FC = () => {
 
       {/* Quick-Add Study Session Modal */}
       {quickSessionOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div
+          className="os-modal-backdrop"
+          onClick={() => setQuickSessionOpen(false)}
+        >
           <form
             onSubmit={handleQuickAddSession}
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+            className="os-modal-panel max-w-md p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Log Study Session</h3>
               <button
                 type="button"
                 onClick={() => setQuickSessionOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label="Close modal"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
                 Subject
               </label>
               <select
@@ -716,7 +831,7 @@ export const DashboardPage: React.FC = () => {
                   setQsSubjectId(e.target.value);
                   setQsChapterId('');
                 }}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+                className="os-input w-full px-3 py-2.5 text-sm"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -727,13 +842,13 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
                 Chapter (Optional)
               </label>
               <select
                 value={qsChapterId}
                 onChange={(e) => setQsChapterId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+                className="os-input w-full px-3 py-2.5 text-sm"
               >
                 <option value="">General Subject Study</option>
                 {subjectChaptersForModal.map((c) => (
@@ -745,21 +860,37 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
                 Duration (Minutes)
               </label>
+              <div className="flex items-center gap-2 mb-2">
+                {QUICK_DURATION_PRESETS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setQsMinutes(m)}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-mono-tabular font-medium border transition-colors ${
+                      qsMinutes === m
+                        ? 'border-violet-500 bg-violet-500/15 text-violet-700 dark:text-violet-200'
+                        : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:border-violet-500/40'
+                    }`}
+                  >
+                    {m}m
+                  </button>
+                ))}
+              </div>
               <input
                 type="number"
                 min={1}
                 max={720}
                 value={qsMinutes}
                 onChange={(e) => setQsMinutes(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm font-mono-tabular"
+                className="os-input w-full px-3 py-2.5 text-sm font-mono-tabular"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
                 Session Notes
               </label>
               <input
@@ -767,7 +898,7 @@ export const DashboardPage: React.FC = () => {
                 value={qsNotes}
                 onChange={(e) => setQsNotes(e.target.value)}
                 placeholder="What did you cover?"
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2.5 text-sm"
+                className="os-input w-full px-3 py-2.5 text-sm"
               />
             </div>
 
@@ -775,13 +906,13 @@ export const DashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setQuickSessionOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm"
+                className="os-btn-secondary px-4 py-2 text-sm"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium"
+                className="os-btn-primary px-5 py-2 text-sm"
               >
                 Save Session
               </button>

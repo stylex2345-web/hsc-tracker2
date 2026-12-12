@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "da8c8b1ce57b5b0b03b90fdaad2fd66f"
   }, {
     "url": "index.html",
-    "revision": "f35679452fdcff80aabbaeaa35f9b3d8"
+    "revision": "17eca2a5605ed43d52e6781cf567be99"
   }, {
     "url": "icon.svg",
     "revision": "5f1234ee4b6ead4e5d4f3547a77e0ced"
@@ -110,28 +110,34 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/web-fGB24QEy.js",
+    "url": "assets/web-WUFlI85C.js",
     "revision": null
   }, {
-    "url": "assets/web-V7jtwdsX.js",
+    "url": "assets/web-DbYKTfAq.js",
     "revision": null
   }, {
-    "url": "assets/web-UklBc63Q.js",
+    "url": "assets/web-DVlLhliX.js",
     "revision": null
   }, {
-    "url": "assets/web-DkZRU_es.js",
+    "url": "assets/web-D43D4I5Y.js",
     "revision": null
   }, {
-    "url": "assets/web-B2WmsIpV.js",
+    "url": "assets/web-CiL6t9Wp.js",
     "revision": null
   }, {
-    "url": "assets/web-B19j9iU7.js",
+    "url": "assets/web-BndkiHPN.js",
     "revision": null
   }, {
-    "url": "assets/index-DzIm9agM.js",
+    "url": "assets/index-DmUFfLn3.css",
     "revision": null
   }, {
-    "url": "assets/index-Cu59I-Ud.css",
+    "url": "assets/index-DV5k0P4X.js",
+    "revision": null
+  }, {
+    "url": "assets/hsc_notebook_detail_1796111615569-cACNDLft.jpg",
+    "revision": null
+  }, {
+    "url": "assets/hsc_hero_desk_1796111614566-BBeOKatv.jpg",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",

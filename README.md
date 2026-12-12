@@ -82,10 +82,10 @@ cd android
 
 HSC Study OS operates 100% offline with zero backend dependencies by default. To deploy on **Vercel** with student account creation and Supabase cloud sync:
 
-1. Run the SQL in `supabase/schema.sql` inside your **Supabase Dashboard &rarr; SQL Editor** (creates `public.hsc_study_backups` and `public.student_profiles` with strict Row-Level Security).
+1. Run the SQL in `supabase/schema.sql` inside your **Supabase Dashboard &rarr; SQL Editor** (creates `public.hsc_study_backups`, `public.student_profiles`, and the atomic `site_visitor_stats` / `record_site_visit` visitor counter with Row-Level Security and Realtime enabled).
 2. In **Supabase &rarr; Authentication &rarr; URL Configuration**, add your Vercel deployment URL (e.g. `https://your-app.vercel.app/**`) to Redirect URLs.
 3. In **Vercel Project Settings &rarr; Environment Variables**, add:
    - `VITE_SUPABASE_URL` = your Supabase Project URL
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = your Supabase Publishable (or Anon) Key (never use a secret / `service_role` key)
-4. Deploy with Vercel (`vercel.json` is preconfigured for Vite + React Router SPA rewrites). Students can create accounts, sign in, and sync or restore progress from **Account & Sync** (`/account`).
+4. Deploy with Vercel (`vercel.json` is preconfigured for Vite + React Router SPA rewrites). Students can create accounts, sign in, and sync or restore progress from **Account & Sync** (`/account`), and the home page tracks real-time **Live Visitors** and **Total Visitors**.
 

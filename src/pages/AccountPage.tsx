@@ -19,8 +19,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { testCloudConnection, validateSupabaseConfig } from '../services/cloudSyncService';
-import { TopCornerMenus } from '../components/TopCornerMenus';
-import { CreatorProfileCard } from '../components/CreatorProfileCard';
 
 const SUPABASE_SETUP_SQL = `-- Run once in Supabase Dashboard -> SQL Editor
 create table if not exists public.hsc_study_backups (
@@ -54,7 +52,94 @@ create policy "Users manage own profile"
   on public.student_profiles
   for all
   using (auth.uid() = id)
-  with check (auth.uid() = id);`;
+  with check (auth.uid() = id);
+
+create table if not exists public.site_visitor_stats (
+  id text primary key,
+  total_visitors bigint not null default 0 check (total_visitors >= 0),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_visitor_stats (id, total_visitors)
+values ('global', 0)
+on conflict (id) do nothing;
+
+alter table public.site_visitor_stats enable row level security;
+
+drop policy if exists "Anyone can read visitor stats" on public.site_visitor_stats;
+create policy "Anyone can read visitor stats"
+  on public.site_visitor_stats
+  for select
+  using (true);
+
+create table if not exists public.site_unique_visitors (
+  visitor_id text primary key,
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+alter table public.site_unique_visitors enable row level security;
+
+create or replace function public.record_site_visit(p_visitor_id text)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_clean_id text := trim(coalesce(p_visitor_id, ''));
+  v_inserted text;
+  v_total bigint;
+begin
+  if char_length(v_clean_id) < 8 or char_length(v_clean_id) > 128 then
+    raise exception 'Invalid visitor identifier';
+  end if;
+
+  insert into public.site_unique_visitors (visitor_id, first_seen_at, last_seen_at)
+  values (v_clean_id, now(), now())
+  on conflict (visitor_id) do nothing
+  returning visitor_id into v_inserted;
+
+  if v_inserted is not null then
+    insert into public.site_visitor_stats (id, total_visitors, updated_at)
+    values ('global', 1, now())
+    on conflict (id) do update
+      set total_visitors = public.site_visitor_stats.total_visitors + 1,
+          updated_at = now()
+    returning total_visitors into v_total;
+  else
+    update public.site_unique_visitors
+    set last_seen_at = now()
+    where visitor_id = v_clean_id;
+
+    select total_visitors into v_total
+    from public.site_visitor_stats
+    where id = 'global';
+  end if;
+
+  return coalesce(v_total, 0);
+end;
+$$;
+
+create or replace function public.get_total_visitors()
+returns bigint
+language sql
+security definer
+set search_path = public
+as $$
+  select coalesce((select total_visitors from public.site_visitor_stats where id = 'global'), 0);
+$$;
+
+grant execute on function public.record_site_visit(text) to anon, authenticated;
+grant execute on function public.get_total_visitors() to anon, authenticated;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.site_visitor_stats;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end $$;`;
 
 type AuthTab = 'signup' | 'signin' | 'reset';
 
@@ -214,7 +299,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
   const content = (
     <div className="space-y-6 max-w-3xl mx-auto">
       <div>
-        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Account &amp; Supabase Cloud Sync
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -223,7 +308,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
       </div>
 
       {/* Supabase Connection Status Card */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5 space-y-4">
+      <section className="os-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -255,7 +340,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
             <button
               type="button"
               onClick={() => setShowManualConfig((v) => !v)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
+              className="os-btn-secondary px-3 py-1.5 text-xs"
             >
               {showManualConfig ? 'Hide Config' : effectiveCloudConfig.enabled ? 'Edit Config' : 'Connect Supabase'}
             </button>
@@ -263,7 +348,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
         </div>
 
         {!hasEnvSupabase && showManualConfig && (
-          <form onSubmit={handleSaveManualSupabase} className="pt-3 border-t border-slate-100 dark:border-white/8 space-y-3">
+          <form onSubmit={handleSaveManualSupabase} className="pt-3 border-t border-slate-100 dark:border-white/[0.08] space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block">
                 <span className="text-xs text-slate-500 dark:text-slate-400">VITE_SUPABASE_URL</span>
@@ -272,7 +357,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   value={manualUrl}
                   onChange={(e) => setManualUrl(e.target.value)}
                   placeholder="https://your-project.supabase.co"
-                  className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                  className="os-input mt-1 w-full px-3 py-2 text-xs"
                 />
               </label>
               <label className="block">
@@ -284,7 +369,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   value={manualKey}
                   onChange={(e) => setManualKey(e.target.value)}
                   placeholder="sb_publishable_... or anon key"
-                  className="mt-1 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                  className="os-input mt-1 w-full px-3 py-2 text-xs"
                 />
               </label>
             </div>
@@ -295,7 +380,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
               <button
                 type="submit"
                 disabled={testingConn}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-xs font-medium"
+                className="os-btn-primary px-4 py-2 text-xs"
               >
                 {testingConn ? 'Testing...' : 'Test & Connect'}
               </button>
@@ -306,17 +391,17 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
 
       {/* Main Auth / Signed-In Card */}
       {authLoading ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-8 space-y-3">
+        <div className="os-card p-8 space-y-3">
           <div className="h-5 w-44 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
           <div className="h-24 rounded-xl bg-slate-200 dark:bg-white/5 animate-pulse" />
         </div>
       ) : authUser ? (
         <div className="space-y-5">
           {/* Signed-in Profile */}
-          <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-white/8">
+          <section className="os-card os-hero-glow p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-white/[0.08]">
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-violet-600/15 text-violet-600 dark:text-violet-300 font-display font-bold text-lg flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500/20 to-indigo-500/15 text-violet-600 dark:text-violet-300 font-display font-bold text-lg flex items-center justify-center shrink-0 ring-1 ring-inset ring-violet-500/25">
                   {(authUser.fullName || profile?.name || authUser.email).charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">
@@ -340,7 +425,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   <button
                     type="button"
                     onClick={() => navigate('/dashboard')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium"
+                    className="os-btn-primary px-3.5 py-2 text-xs"
                   >
                     <LayoutDashboard className="w-3.5 h-3.5" />
                     <span>Open Dashboard</span>
@@ -349,7 +434,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   <button
                     type="button"
                     onClick={() => navigate('/onboarding')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium"
+                    className="os-btn-primary px-3.5 py-2 text-xs"
                   >
                     <span>Finish Study Setup</span>
                   </button>
@@ -357,7 +442,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                 <button
                   type="button"
                   onClick={signOutAccount}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
+                  className="os-btn-secondary px-3.5 py-2 text-xs"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
@@ -368,7 +453,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
             {/* Cloud Sync Controls */}
             <div className="pt-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1B2033]">
+                <div className="os-surface-subtle p-3.5">
                   <div className="text-slate-500 dark:text-slate-400">Last Synced From This Device</div>
                   <div className="font-mono-tabular font-medium text-slate-900 dark:text-white mt-1">
                     {effectiveCloudConfig.lastSyncedAt
@@ -376,7 +461,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                       : 'Not synced yet'}
                   </div>
                 </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1B2033]">
+                <div className="os-surface-subtle p-3.5">
                   <div className="text-slate-500 dark:text-slate-400">Supabase Cloud Backup</div>
                   <div className="font-mono-tabular font-medium text-slate-900 dark:text-white mt-1">
                     {cloudBackupUpdatedAt
@@ -391,7 +476,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   type="button"
                   disabled={isSyncingCloud}
                   onClick={syncNowToCloud}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-xs font-medium transition-colors"
+                  className="os-btn-primary px-4 py-2.5 text-xs"
                 >
                   <CloudUpload className="w-4 h-4" />
                   <span>{isSyncingCloud ? 'Syncing...' : 'Sync Local Progress to Cloud'}</span>
@@ -407,7 +492,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                       restoreFromCloud();
                     }
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 disabled:opacity-50 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+                  className="os-btn-secondary px-4 py-2.5 text-xs"
                 >
                   <CloudDownload className="w-4 h-4 text-sky-500" />
                   <span>Restore From Cloud to Device</span>
@@ -417,9 +502,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
           </section>
         </div>
       ) : (
-        <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
+        <section className="os-card p-6">
           {/* Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-slate-100 dark:border-white/8 pb-4">
+          <div className="flex flex-wrap gap-2 border-b border-slate-100 dark:border-white/[0.08] pb-4">
             {(
               [
                 { id: 'signup', label: 'Create Account', icon: UserPlus },
@@ -437,9 +522,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                     setTab(item.id);
                     setFeedback(null);
                   }}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${
                     active
-                      ? 'bg-violet-600 text-white'
+                      ? 'os-btn-primary'
                       : 'bg-slate-100 dark:bg-[#1B2033] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -462,7 +547,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g., Tanvir Ahmed"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
                 />
               </label>
             )}
@@ -480,7 +565,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="student@example.com"
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="os-input w-full pl-10 pr-3.5 py-2.5 text-sm"
                 />
               </div>
             </label>
@@ -499,7 +584,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] pl-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    className="os-input w-full pl-3.5 pr-10 py-2.5 text-sm"
                   />
                   <button
                     type="button"
@@ -526,7 +611,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="os-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
                 />
               </label>
             )}
@@ -552,7 +637,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-sm font-medium transition-colors"
+                className="os-btn-primary px-5 py-2.5 text-sm"
               >
                 {tab === 'signup' && <UserPlus className="w-4 h-4" />}
                 {tab === 'signin' && <UserCheck className="w-4 h-4" />}
@@ -573,7 +658,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
       )}
 
       {/* Supabase SQL & Vercel Deployment Helper */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-5 space-y-3">
+      <section className="os-card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
@@ -587,7 +672,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
             <button
               type="button"
               onClick={handleCopySql}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+              className="os-btn-secondary px-3 py-1.5 text-xs"
             >
               {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedSql ? 'Copied' : 'Copy SQL'}</span>
@@ -595,7 +680,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
             <button
               type="button"
               onClick={() => setShowSql((v) => !v)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+              className="os-btn-secondary px-3 py-1.5 text-xs"
             >
               {showSql ? 'Hide SQL' : 'View SQL'}
             </button>
@@ -611,8 +696,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
 
       {/* Restore Confirmation Modal */}
       {confirmRestoreOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-6">
+        <div className="os-modal-backdrop" onClick={() => setConfirmRestoreOpen(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="os-modal-panel max-w-sm p-6">
             <h3 className="font-display text-lg font-semibold">Restore Cloud Backup?</h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               This will replace local subjects, chapters, tasks, sessions, and exams on this device with your saved Supabase cloud snapshot.
@@ -621,7 +706,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
               <button
                 type="button"
                 onClick={() => setConfirmRestoreOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-sm"
+                className="os-btn-secondary px-4 py-2 text-sm"
               >
                 Cancel
               </button>
@@ -634,7 +719,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
                     navigate('/dashboard');
                   }
                 }}
-                className="px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium"
+                className="os-btn-primary px-4 py-2 text-sm"
               >
                 Restore Now
               </button>
@@ -652,7 +737,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0B0D17] text-slate-900 dark:text-[#F8FAFC] px-4 py-8">
       <div className="max-w-3xl mx-auto">
-        <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="mb-6">
           <Link
             to={profile?.onboardingCompleted ? '/dashboard' : '/'}
             className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -660,12 +745,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({ standalone = false }) 
             <ArrowLeft className="w-4 h-4" />
             <span>{profile?.onboardingCompleted ? 'Back to Dashboard' : 'Back to Home'}</span>
           </Link>
-          <TopCornerMenus variant="landing" />
         </div>
 
         {content}
-
-        <CreatorProfileCard variant="banner" className="mt-8" />
       </div>
     </div>
   );

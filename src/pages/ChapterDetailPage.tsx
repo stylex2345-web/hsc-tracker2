@@ -4,10 +4,12 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bookmark,
+  Check,
   CheckCircle2,
   ExternalLink,
   Image as ImageIcon,
   Plus,
+  Timer,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -16,6 +18,7 @@ import {
   getChapterCompletion,
 } from '../services/analyticsService';
 import { formatLocalDate } from '../db/database';
+import { ProgressRing } from '../components/ProgressRing';
 import {
   Chapter,
   ChapterResource,
@@ -34,18 +37,17 @@ export const ChapterDetailPage: React.FC = () => {
   const subject = subjects.find((s) => s.id === chapter?.subjectId);
 
   const [celebrating, setCelebrating] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
   const [newTaskLabel, setNewTaskLabel] = useState('');
   const [newTopicTitle, setNewTopicTitle] = useState('');
   const [subtopicInputs, setSubtopicInputs] = useState<Record<string, string>>({});
   const [newBookmark, setNewBookmark] = useState('');
   const [newCheckNote, setNewCheckNote] = useState('');
 
-  // Resource form
   const [resType, setResType] = useState<ChapterResource['type']>('youtube');
   const [resTitle, setResTitle] = useState('');
   const [resUrl, setResUrl] = useState('');
 
-  // Test form
   const [testDate, setTestDate] = useState(formatLocalDate(new Date()));
   const [testType, setTestType] = useState<ExamType>('Chapter Test');
   const [totalMarks, setTotalMarks] = useState(50);
@@ -56,9 +58,9 @@ export const ChapterDetailPage: React.FC = () => {
 
   if (!chapter) {
     return (
-      <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] p-8 text-center">
+      <div className="os-card p-8 text-center">
         <p className="text-sm text-slate-500">Chapter not found.</p>
-        <button onClick={() => navigate('/subjects')} className="mt-4 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm">
+        <button onClick={() => navigate('/subjects')} className="os-btn-primary mt-4 px-4 py-2 text-sm">
           Back to Subjects
         </button>
       </div>
@@ -73,6 +75,9 @@ export const ChapterDetailPage: React.FC = () => {
   const saveUpdate = async (next: Chapter) => {
     const prevDone = chapter.status === 'Completed' || chapter.status === 'Mastered';
     await addOrUpdateChapter(next);
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 1800);
+
     const required = next.tasks.filter((t) => t.required);
     const nowDone =
       next.manualStatusOverride === 'Completed' ||
@@ -230,23 +235,38 @@ export const ChapterDetailPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={() => navigate(subject ? `/subjects/${subject.id}` : '/subjects')}
-          className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{subject?.name ?? 'Subjects'}</span>
         </button>
 
-        <button
-          onClick={() => saveUpdate({ ...chapter, isWeakManual: !chapter.isWeakManual })}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors ${
-            chapter.isWeakManual
-              ? 'border-amber-500/40 bg-amber-500/12 text-amber-600 dark:text-amber-400'
-              : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>{chapter.isWeakManual ? 'Marked as Weak Chapter' : 'Mark as Weak Chapter'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {savedNotice && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 mr-1">
+              <Check className="w-3.5 h-3.5" />
+              <span>Saved offline</span>
+            </span>
+          )}
+          <button
+            onClick={() => navigate('/timer')}
+            className="os-btn-secondary px-3.5 py-2 text-xs"
+          >
+            <Timer className="w-3.5 h-3.5 text-violet-500" />
+            <span>Study Timer</span>
+          </button>
+          <button
+            onClick={() => saveUpdate({ ...chapter, isWeakManual: !chapter.isWeakManual })}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] ${
+              chapter.isWeakManual
+                ? 'border-amber-500/45 bg-amber-500/12 text-amber-600 dark:text-amber-400'
+                : 'border-slate-200 dark:border-white/10 bg-white dark:bg-[#1B2033] text-slate-600 dark:text-slate-300 hover:border-amber-500/40'
+            }`}
+          >
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span>{chapter.isWeakManual ? 'Marked as Weak Chapter' : 'Mark as Weak Chapter'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Subtle Completion Celebration Banner */}
@@ -260,10 +280,10 @@ export const ChapterDetailPage: React.FC = () => {
       )}
 
       {/* Chapter Header */}
-      <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
+      <div className="os-card os-hero-glow p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {subject?.shortName} · Chapter {chapter.chapterNumber} · Time spent:{' '}
               {formatMinutesToHours(chapter.timeSpentMinutes)}
               {typeof chapter.estimatedMinutes === 'number'
@@ -271,7 +291,7 @@ export const ChapterDetailPage: React.FC = () => {
                 : ''}
               {chapter.isShortSyllabus ? ' · Short Syllabus' : ''}
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               {chapter.title}
             </h1>
             {chapter.banglaTitle && (
@@ -280,25 +300,26 @@ export const ChapterDetailPage: React.FC = () => {
               </p>
             )}
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3.5 shrink-0">
             <div className="text-right">
-              <div className="font-mono-tabular text-2xl font-bold text-violet-600 dark:text-violet-400">
-                {completion}%
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Mastery Status</div>
+              <div className="font-display text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
+                {chapter.status}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{chapter.status}</div>
             </div>
+            <ProgressRing value={completion} size={68} strokeWidth={7} />
           </div>
         </div>
 
-        <div className="mt-4 h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+        <div className="mt-4 h-2 rounded-full bg-slate-100 dark:bg-white/[0.08] overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-400 transition-all duration-300"
             style={{ width: `${completion}%` }}
           />
         </div>
 
         {/* Understanding, Difficulty, Manual Override */}
-        <div className="mt-6 pt-5 border-t border-slate-100 dark:border-white/8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="mt-6 pt-5 border-t border-slate-100 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1.5">
               Understanding Level ({chapter.understandingLevel}/5)
@@ -308,10 +329,10 @@ export const ChapterDetailPage: React.FC = () => {
                 <button
                   key={lvl}
                   onClick={() => saveUpdate({ ...chapter, understandingLevel: lvl as 1 | 2 | 3 | 4 | 5 })}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-mono-tabular font-semibold border ${
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-mono-tabular font-semibold border transition-colors ${
                     chapter.understandingLevel >= lvl
                       ? 'border-violet-500 bg-violet-500/15 text-violet-600 dark:text-violet-300'
-                      : 'border-slate-200 dark:border-white/10 text-slate-400'
+                      : 'border-slate-200 dark:border-white/10 text-slate-400 hover:border-violet-500/40'
                   }`}
                 >
                   {lvl}
@@ -325,7 +346,7 @@ export const ChapterDetailPage: React.FC = () => {
             <select
               value={chapter.difficulty}
               onChange={(e) => saveUpdate({ ...chapter, difficulty: e.target.value as DifficultyLevel })}
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-medium"
+              className="os-input w-full px-3 py-2 text-xs font-medium"
             >
               <option value="Easy">Easy</option>
               <option value="Medium">Medium</option>
@@ -343,7 +364,7 @@ export const ChapterDetailPage: React.FC = () => {
                   manualStatusOverride: (e.target.value || undefined) as ChapterStatus | undefined,
                 })
               }
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-medium"
+              className="os-input w-full px-3 py-2 text-xs font-medium"
             >
               <option value="">Auto-calculate from tasks</option>
               {['Not Started', 'Started', 'In Progress', 'Completed', 'Needs Revision', 'Mastered'].map((s) => (
@@ -368,34 +389,55 @@ export const ChapterDetailPage: React.FC = () => {
                   manualCompletionOverride: e.target.value === '' ? undefined : Number(e.target.value),
                 })
               }
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs font-mono-tabular"
+              className="os-input w-full px-3 py-2 text-xs font-mono-tabular"
             />
           </div>
         </div>
 
-        {/* 7 Stage Statuses */}
-        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/8 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-          {stageItems.map((st) => (
-            <div key={st.key}>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mb-1">{st.label}</div>
-              <select
-                value={chapter[st.key]}
-                onChange={(e) => saveUpdate({ ...chapter, [st.key]: e.target.value as ChapterStageStatus })}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2 py-1.5 text-xs"
-              >
-                <option value="Pending">Pending</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Done">Done</option>
-              </select>
-            </div>
-          ))}
+        {/* 7 Stage Statuses - Single-tap interactive segmented selectors */}
+        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+          {stageItems.map((st) => {
+            const currentVal = chapter[st.key];
+            return (
+              <div key={st.key} className="os-surface-subtle p-2.5">
+                <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  {st.label}
+                </div>
+                <div className="grid grid-cols-3 gap-1" role="group" aria-label={`${st.label} stage status`}>
+                  {(
+                    [
+                      { value: 'Pending', short: 'Todo', activeCls: 'bg-slate-200 dark:bg-white/15 text-slate-900 dark:text-white' },
+                      { value: 'In Progress', short: 'Active', activeCls: 'bg-violet-500/20 text-violet-700 dark:text-violet-200 ring-1 ring-inset ring-violet-500/40' },
+                      { value: 'Done', short: 'Done', activeCls: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-500/40' },
+                    ] as const
+                  ).map((opt) => {
+                    const isSelected = currentVal === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => saveUpdate({ ...chapter, [st.key]: opt.value as ChapterStageStatus })}
+                        className={`py-1 rounded-md text-[10px] font-semibold transition-all ${
+                          isSelected
+                            ? opt.activeCls
+                            : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                        }`}
+                      >
+                        {opt.short}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {/* Tasks & Topics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Task Checklist */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
+        <div className="os-card p-6">
           <h2 className="font-display text-base font-semibold">Chapter Tasks</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Completing all required tasks automatically marks this chapter as Completed.
@@ -405,7 +447,7 @@ export const ChapterDetailPage: React.FC = () => {
             {chapter.tasks.map((task) => (
               <div
                 key={task.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033]"
+                className="os-surface-subtle flex items-center justify-between gap-2 p-2.5 min-h-[44px]"
               >
                 <label className="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
                   <input
@@ -430,7 +472,7 @@ export const ChapterDetailPage: React.FC = () => {
                     })
                   }
                   aria-label="Remove task"
-                  className="p-1 text-slate-400 hover:text-rose-500"
+                  className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -444,11 +486,11 @@ export const ChapterDetailPage: React.FC = () => {
               value={newTaskLabel}
               onChange={(e) => setNewTaskLabel(e.target.value)}
               placeholder="Add custom chapter task..."
-              className="flex-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input flex-1 px-3 py-2 text-sm"
             />
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium"
+              className="os-btn-primary px-3.5 py-2 text-sm"
             >
               Add
             </button>
@@ -456,14 +498,14 @@ export const ChapterDetailPage: React.FC = () => {
         </div>
 
         {/* Topics & Subtopics */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
-          <h2 className="font-display text-base font-semibold">Topics & Subtopics</h2>
+        <div className="os-card p-6">
+          <h2 className="font-display text-base font-semibold">Topics &amp; Subtopics</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {chapter.topics.filter((t) => t.completed).length}/{chapter.topics.length} topics completed
           </p>
 
           {(chapter.objectives?.length || chapter.concepts?.length) ? (
-            <div className="mt-3 p-3 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] space-y-1.5 text-xs">
+            <div className="os-surface-subtle mt-3 p-3 space-y-1.5 text-xs">
               {chapter.objectives && chapter.objectives.length > 0 && (
                 <div className="text-slate-700 dark:text-slate-300">
                   <span className="font-semibold text-slate-900 dark:text-white">Learning Goal: </span>
@@ -483,7 +525,7 @@ export const ChapterDetailPage: React.FC = () => {
             {chapter.topics.map((tp) => (
               <div
                 key={tp.id}
-                className="p-3 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033]"
+                className="os-surface-subtle p-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <label className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
@@ -520,7 +562,7 @@ export const ChapterDetailPage: React.FC = () => {
                 {tp.subtopics.length > 0 && (
                   <div className="mt-2 pl-6 space-y-1">
                     {tp.subtopics.map((st) => (
-                      <label key={st.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                      <label key={st.id} className="flex items-center gap-2 text-xs cursor-pointer py-0.5">
                         <input
                           type="checkbox"
                           checked={st.completed}
@@ -553,12 +595,12 @@ export const ChapterDetailPage: React.FC = () => {
                     value={subtopicInputs[tp.id] ?? ''}
                     onChange={(e) => setSubtopicInputs((p) => ({ ...p, [tp.id]: e.target.value }))}
                     placeholder="Add subtopic..."
-                    className="flex-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141827] px-2.5 py-1 text-xs"
+                    className="os-input flex-1 px-2.5 py-1 text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => addSubtopic(tp.id)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-white/10 text-xs font-medium"
+                    className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-white/10 text-xs font-medium hover:bg-slate-300 dark:hover:bg-white/15"
                   >
                     +
                   </button>
@@ -573,9 +615,9 @@ export const ChapterDetailPage: React.FC = () => {
               value={newTopicTitle}
               onChange={(e) => setNewTopicTitle(e.target.value)}
               placeholder="Add new topic..."
-              className="flex-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-sm"
+              className="os-input flex-1 px-3 py-2 text-sm"
             />
-            <button type="submit" className="px-3.5 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium">
+            <button type="submit" className="os-btn-primary px-3.5 py-2 text-sm">
               Add
             </button>
           </form>
@@ -584,11 +626,11 @@ export const ChapterDetailPage: React.FC = () => {
 
       {/* Notes, Formulas, Definitions, Bookmarks, Resources */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
-          <h2 className="font-display text-base font-semibold">Study Notes, Formulas & Definitions</h2>
+        <div className="os-card p-6 space-y-4">
+          <h2 className="font-display text-base font-semibold">Study Notes, Formulas &amp; Definitions</h2>
 
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
               Personal Study Notes (Offline)
             </label>
             <textarea
@@ -596,13 +638,13 @@ export const ChapterDetailPage: React.FC = () => {
               value={chapter.notes}
               onChange={(e) => saveUpdate({ ...chapter, notes: e.target.value })}
               placeholder="Write key concepts, board question patterns, or summary points..."
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] p-3 text-sm"
+              className="os-input w-full p-3 text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
                 Important Formulas
               </label>
               <textarea
@@ -610,11 +652,11 @@ export const ChapterDetailPage: React.FC = () => {
                 value={chapter.formulas}
                 onChange={(e) => saveUpdate({ ...chapter, formulas: e.target.value })}
                 placeholder="F = ma, PV = nRT..."
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] p-3 text-xs font-mono-tabular"
+                className="os-input w-full p-3 text-xs font-mono-tabular"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
                 Important Definitions
               </label>
               <textarea
@@ -622,7 +664,7 @@ export const ChapterDetailPage: React.FC = () => {
                 value={chapter.definitions}
                 onChange={(e) => saveUpdate({ ...chapter, definitions: e.target.value })}
                 placeholder="Key textbook definitions..."
-                className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] p-3 text-xs"
+                className="os-input w-full p-3 text-xs"
               />
             </div>
           </div>
@@ -634,7 +676,7 @@ export const ChapterDetailPage: React.FC = () => {
             </label>
             <div className="space-y-1.5 mb-2">
               {chapter.checklistNotes.map((cn) => (
-                <div key={cn.id} className="flex items-center justify-between text-xs">
+                <div key={cn.id} className="flex items-center justify-between text-xs py-0.5">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -671,7 +713,7 @@ export const ChapterDetailPage: React.FC = () => {
                 value={newCheckNote}
                 onChange={(e) => setNewCheckNote(e.target.value)}
                 placeholder="Add checklist reminder..."
-                className="flex-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-1.5 text-xs"
+                className="os-input flex-1 px-3 py-1.5 text-xs"
               />
               <button
                 type="button"
@@ -686,7 +728,7 @@ export const ChapterDetailPage: React.FC = () => {
                   });
                   setNewCheckNote('');
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-white/10 text-xs font-medium"
+                className="os-btn-secondary px-3 py-1.5 text-xs"
               >
                 Add
               </button>
@@ -695,9 +737,9 @@ export const ChapterDetailPage: React.FC = () => {
         </div>
 
         {/* Bookmarks & Resources */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-5">
+        <div className="os-card p-6 space-y-5">
           <div>
-            <h2 className="font-display text-base font-semibold">Bookmarks & Resources</h2>
+            <h2 className="font-display text-base font-semibold">Bookmarks &amp; Resources</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Save YouTube lectures, PDF links, document references, and offline image notes.
             </p>
@@ -708,7 +750,7 @@ export const ChapterDetailPage: React.FC = () => {
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Bookmarks</div>
             <div className="space-y-1.5 mb-2">
               {chapter.bookmarks.map((bm, i) => (
-                <div key={i} className="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 dark:bg-[#1B2033]">
+                <div key={i} className="os-surface-subtle flex items-center justify-between text-xs p-2.5">
                   <span className="flex items-center gap-2 truncate">
                     <Bookmark className="w-3.5 h-3.5 text-violet-500 shrink-0" />
                     <span className="truncate">{bm}</span>
@@ -730,7 +772,7 @@ export const ChapterDetailPage: React.FC = () => {
                 value={newBookmark}
                 onChange={(e) => setNewBookmark(e.target.value)}
                 placeholder="Page ref or topic bookmark..."
-                className="flex-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input flex-1 px-3 py-2 text-xs"
               />
               <button
                 type="button"
@@ -739,7 +781,7 @@ export const ChapterDetailPage: React.FC = () => {
                   saveUpdate({ ...chapter, bookmarks: [...chapter.bookmarks, newBookmark.trim()] });
                   setNewBookmark('');
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-white/10 text-xs font-medium"
+                className="os-btn-secondary px-3 py-2 text-xs"
               >
                 Bookmark
               </button>
@@ -751,7 +793,7 @@ export const ChapterDetailPage: React.FC = () => {
             {chapter.resources.map((res) => (
               <div
                 key={res.id}
-                className="p-2.5 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] flex items-center justify-between gap-2"
+                className="os-surface-subtle p-2.5 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0 flex items-center gap-2.5">
                   {res.type === 'image' && (
@@ -793,12 +835,12 @@ export const ChapterDetailPage: React.FC = () => {
             ))}
           </div>
 
-          <form onSubmit={addResource} className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/8">
+          <form onSubmit={addResource} className="space-y-2 pt-3 border-t border-slate-100 dark:border-white/[0.08]">
             <div className="grid grid-cols-3 gap-2">
               <select
                 value={resType}
                 onChange={(e) => setResType(e.target.value as ChapterResource['type'])}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               >
                 <option value="youtube">YouTube</option>
                 <option value="pdf">PDF Link</option>
@@ -809,7 +851,7 @@ export const ChapterDetailPage: React.FC = () => {
                 value={resTitle}
                 onChange={(e) => setResTitle(e.target.value)}
                 placeholder="Resource title"
-                className="col-span-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input col-span-2 px-3 py-2 text-xs"
               />
             </div>
             <div className="flex gap-2">
@@ -818,16 +860,16 @@ export const ChapterDetailPage: React.FC = () => {
                 value={resUrl}
                 onChange={(e) => setResUrl(e.target.value)}
                 placeholder="https://..."
-                className="flex-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input flex-1 px-3 py-2 text-xs"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-violet-600 text-white text-xs font-medium"
+                className="os-btn-primary px-3 py-2 text-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add</span>
               </button>
-              <label className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5">
+              <label className="os-btn-secondary px-3 py-2 text-xs cursor-pointer">
                 <ImageIcon className="w-3.5 h-3.5" />
                 <span>Image</span>
                 <input type="file" accept="image/*" onChange={handleImageAttachment} className="hidden" />
@@ -839,7 +881,7 @@ export const ChapterDetailPage: React.FC = () => {
 
       {/* Chapter Test Recording & Revision Schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6 space-y-4">
+        <div className="os-card p-6 space-y-4">
           <h2 className="font-display text-base font-semibold">Record Chapter Test / MCQ / CQ</h2>
           <form onSubmit={handleRecordTest} className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -847,12 +889,12 @@ export const ChapterDetailPage: React.FC = () => {
                 type="date"
                 value={testDate}
                 onChange={(e) => setTestDate(e.target.value)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               />
               <select
                 value={testType}
                 onChange={(e) => setTestType(e.target.value as ExamType)}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs"
+                className="os-input px-2.5 py-2 text-xs"
               >
                 {['Chapter Test', 'MCQ', 'CQ', 'Model Test'].map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -864,7 +906,7 @@ export const ChapterDetailPage: React.FC = () => {
                 value={obtainedMarks}
                 onChange={(e) => setObtainedMarks(Number(e.target.value))}
                 placeholder="Obtained"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs font-mono-tabular"
+                className="os-input px-2.5 py-2 text-xs font-mono-tabular"
               />
               <input
                 type="number"
@@ -872,7 +914,7 @@ export const ChapterDetailPage: React.FC = () => {
                 value={totalMarks}
                 onChange={(e) => setTotalMarks(Number(e.target.value))}
                 placeholder="Total"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-2.5 py-2 text-xs font-mono-tabular"
+                className="os-input px-2.5 py-2 text-xs font-mono-tabular"
               />
             </div>
             <input
@@ -880,7 +922,7 @@ export const ChapterDetailPage: React.FC = () => {
               value={mistakes}
               onChange={(e) => setMistakes(e.target.value)}
               placeholder="Mistakes made (e.g., sign error in derivation)"
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+              className="os-input w-full px-3 py-2 text-xs"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
@@ -888,25 +930,25 @@ export const ChapterDetailPage: React.FC = () => {
                 value={weakTopics}
                 onChange={(e) => setWeakTopics(e.target.value)}
                 placeholder="Weak topics"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               />
               <input
                 type="text"
                 value={improvementNotes}
                 onChange={(e) => setImprovementNotes(e.target.value)}
                 placeholder="Improvement notes"
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#1B2033] px-3 py-2 text-xs"
+                className="os-input px-3 py-2 text-xs"
               />
             </div>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium">
+            <button type="submit" className="os-btn-primary px-4 py-2 text-xs">
               Save Test Score
             </button>
           </form>
 
           {chapter.testHistory.length > 0 && (
-            <div className="pt-3 border-t border-slate-100 dark:border-white/8 space-y-2 max-h-52 overflow-y-auto">
+            <div className="pt-3 border-t border-slate-100 dark:border-white/[0.08] space-y-2 max-h-52 overflow-y-auto">
               {chapter.testHistory.map((th) => (
-                <div key={th.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B2033] text-xs">
+                <div key={th.id} className="os-surface-subtle p-3 text-xs">
                   <div className="flex justify-between font-medium">
                     <span>{th.examType} · {th.date}</span>
                     <span className="font-mono-tabular text-violet-500">
@@ -922,7 +964,7 @@ export const ChapterDetailPage: React.FC = () => {
         </div>
 
         {/* Revision Schedule */}
-        <div className="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#141827] p-6">
+        <div className="os-card p-6">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-display text-base font-semibold">Revision Schedule</h2>
             <button
@@ -941,7 +983,7 @@ export const ChapterDetailPage: React.FC = () => {
               {chapterRevisions.map((r) => (
                 <div
                   key={r.id}
-                  className="p-3 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#1B2033] flex items-center justify-between text-xs"
+                  className="os-surface-subtle p-3 flex items-center justify-between text-xs"
                 >
                   <span>
                     {r.intervalDays}-Day Revision · {r.scheduledDate}
