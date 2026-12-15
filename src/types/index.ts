@@ -71,6 +71,15 @@ export type SyllabusVerificationStatus = 'verified' | 'partial' | 'unverified';
 
 export type SyllabusVersion = 'nctb-full' | 'nctb-short' | 'custom' | 'editable-sample';
 
+export interface BoardExamMilestone {
+  id: string;
+  title: string;
+  subtitle: string;
+  targetDaysBefore: number;
+  completed: boolean;
+  isCustom?: boolean;
+}
+
 export interface UserProfile {
   id: string;
   name: string;
@@ -84,6 +93,7 @@ export interface UserProfile {
   preferredSchedule: 'Morning' | 'Afternoon' | 'Evening' | 'Night Owl' | 'Flexible';
   preferredStudySlot: string;
   examDate: string; // YYYY-MM-DD
+  boardMilestones?: BoardExamMilestone[];
   theme: ThemePreference;
   notificationsEnabled: boolean;
   notificationPrefs: NotificationPreferences;

@@ -38,6 +38,8 @@ import { addDaysLocal, formatLocalDate } from '../db/database';
 import { ProgressRing } from '../components/ProgressRing';
 import { SubjectIcon } from '../components/SubjectIcon';
 import { VisitorCounterStrip } from '../components/VisitorCounterStrip';
+import { StreakConsistencyWidget } from '../components/StreakConsistencyWidget';
+import { ExamCountdownMilestoneWidget } from '../components/ExamCountdownMilestoneWidget';
 
 const QUICK_DURATION_PRESETS = [25, 45, 60, 90];
 
@@ -51,6 +53,7 @@ export const DashboardPage: React.FC = () => {
     revisions,
     exams,
     resolvedDark,
+    updateProfile,
     addOrUpdateTask,
     recordStudySession,
     completeRevision,
@@ -234,7 +237,15 @@ export const DashboardPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {daysUntilExam !== null && (
-            <div className="os-surface-subtle px-4 py-2.5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById('hsc-exam-countdown')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }
+              className="os-surface-subtle px-4 py-2.5 flex items-center gap-3 text-left hover:border-sky-500/45 transition-colors"
+            >
               <div className="w-8 h-8 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0">
                 <Calendar className="w-4 h-4 text-sky-500" />
               </div>
@@ -244,7 +255,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">HSC Countdown</div>
               </div>
-            </div>
+            </button>
           )}
           <button
             onClick={() => {
@@ -268,6 +279,31 @@ export const DashboardPage: React.FC = () => {
 
       {/* Live & Total Visitors */}
       <VisitorCounterStrip variant="dashboard" />
+
+      {/* Daily Study Streak Flame & Consistency Tracker */}
+      <StreakConsistencyWidget
+        sessions={sessions}
+        dailyGoalMinutes={summary.dailyGoalMinutes}
+        todayMinutes={summary.todayMinutes}
+        onStartTimer={() => navigate('/timer')}
+        onLogSession={() => {
+          setQsSubjectId(subjects[0]?.id ?? '');
+          setQuickSessionOpen(true);
+        }}
+      />
+
+      {/* HSC Exam Countdown Timer & Board Exam Milestone Tracker */}
+      <ExamCountdownMilestoneWidget
+        profile={profile}
+        overallProgress={summary.overallProgress}
+        remainingChapters={summary.remainingChapters}
+        exams={exams}
+        onUpdateProfile={updateProfile}
+        onOpenExamTracker={() => navigate('/exams')}
+        onNotify={(title, description) =>
+          pushToast({ title, description, tone: 'success' })
+        }
+      />
 
       {/* 6 Core Dashboard Metric Cards */}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
