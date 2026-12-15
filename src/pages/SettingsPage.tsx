@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, Check, Cloud, Database, Download, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Bell, BookOpen, Check, Cloud, Database, Download, FileSpreadsheet, FileText, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   exportAllDataToJson,
@@ -26,6 +26,8 @@ import {
   UserProfile,
 } from '../types';
 import { CreatorProfileCard } from '../components/CreatorProfileCard';
+import { PdfExportModal } from '../components/PdfExportModal';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 
 const BOARDS: EducationBoard[] = [
   'Dhaka',
@@ -72,6 +74,7 @@ export const SettingsPage: React.FC = () => {
   const [permState, setPermState] = useState<NotificationPermissionState>('prompt');
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [confirmRestoreGroupOpen, setConfirmRestoreGroupOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [draftGroup, setDraftGroup] = useState<AcademicGroup>(profile?.group ?? 'Science');
   const [draftCodes, setDraftCodes] = useState<string[]>(
     subjects.filter((s) => !s.isCustom).map((s) => s.code)
@@ -630,6 +633,15 @@ export const SettingsPage: React.FC = () => {
             <FileSpreadsheet className="w-4 h-4" />
             <span>Export Stats (CSV)</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setPdfModalOpen(true)}
+            className="os-btn-secondary px-4 py-2.5 text-xs"
+          >
+            <FileText className="w-4 h-4 text-violet-500 dark:text-violet-400" />
+            <span>Export Report (PDF)</span>
+          </button>
+          <PWAInstallButton />
         </div>
 
         <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
@@ -821,6 +833,12 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       )}
+      <PdfExportModal
+        open={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        initialRange="all"
+        preset="full"
+      />
     </div>
   );
 };

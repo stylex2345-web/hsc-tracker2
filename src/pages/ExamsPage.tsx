@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Calendar, CheckCircle2, Plus, Trash2, X } from 'lucide-react';
+import { Calendar, CheckCircle2, FileDown, Plus, Trash2, X } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { PdfExportModal } from '../components/PdfExportModal';
 import { useApp } from '../context/AppContext';
 import { formatLocalDate } from '../db/database';
 import { getBangladeshHscGrade, getDaysUntilExam } from '../services/analyticsService';
@@ -29,6 +30,7 @@ export const ExamsPage: React.FC = () => {
   const trendGradId = useId();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<ExamRecord | null>(null);
 
   const [name, setName] = useState('');
@@ -168,13 +170,23 @@ export const ExamsPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={openNewModal}
-          className="os-btn-primary px-4 py-2.5 text-sm self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Exam / Score</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setPdfModalOpen(true)}
+            className="os-btn-secondary px-4 py-2.5 text-sm whitespace-nowrap shrink-0"
+          >
+            <FileDown className="w-4 h-4 text-violet-500 dark:text-violet-400" />
+            <span>Export PDF</span>
+          </button>
+          <button
+            onClick={openNewModal}
+            className="os-btn-primary px-4 py-2.5 text-sm whitespace-nowrap shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Exam / Score</span>
+          </button>
+        </div>
       </div>
 
       {/* Exam Countdown & Score Stats */}
@@ -488,6 +500,12 @@ export const ExamsPage: React.FC = () => {
           </form>
         </div>
       )}
+      <PdfExportModal
+        open={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        initialRange="all"
+        preset="exams"
+      />
     </div>
   );
 };

@@ -140,3 +140,39 @@ export async function exportFileCrossPlatform(
   URL.revokeObjectURL(url);
   return { method: 'download' };
 }
+
+export async function exportPdfCrossPlatform(
+  filename: string,
+  base64Data: string,
+  blob: Blob
+): Promise<{ method: 'native-share' | 'download'; location?: string }> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const writeRes = await Filesystem.writeFile({
+        path: filename,
+        data: base64Data,
+        directory: Directory.Cache,
+      });
+
+      await Share.share({
+        title: filename,
+        text: 'HSC Study OS Academic Report (PDF)',
+        url: writeRes.uri,
+        dialogTitle: 'Save or Share HSC Study OS PDF Report',
+      });
+      return { method: 'native-share', location: writeRes.uri };
+    } catch {
+      // Fall through to browser download
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return { method: 'download' };
+}

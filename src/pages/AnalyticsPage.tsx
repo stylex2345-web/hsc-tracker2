@@ -1,4 +1,5 @@
 import React, { useId, useMemo, useState } from 'react';
+import { FileDown } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -13,6 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { PdfExportModal } from '../components/PdfExportModal';
 import { useApp } from '../context/AppContext';
 import { addDaysLocal, formatLocalDate } from '../db/database';
 import {
@@ -35,6 +37,7 @@ export const AnalyticsPage: React.FC = () => {
   const { profile, subjects, chapters, sessions, revisions, exams, resolvedDark } = useApp();
   const [range, setRange] = useState<DateRange>('30d');
   const [hoveredDay, setHoveredDay] = useState<HeatmapCell | null>(null);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const barGradId = useId();
   const examAreaGradId = useId();
 
@@ -237,28 +240,39 @@ export const AnalyticsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="os-segmented overflow-x-auto">
-          {(
-            [
-              { id: '7d', label: '7 Days' },
-              { id: '30d', label: '30 Days' },
-              { id: '90d', label: '90 Days' },
-              { id: 'year', label: 'This Year' },
-              { id: 'all', label: 'All Time' },
-            ] as const
-          ).map((r) => (
-            <button
-              key={r.id}
-              onClick={() => setRange(r.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
-                range === r.id
-                  ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="os-segmented overflow-x-auto">
+            {(
+              [
+                { id: '7d', label: '7 Days' },
+                { id: '30d', label: '30 Days' },
+                { id: '90d', label: '90 Days' },
+                { id: 'year', label: 'This Year' },
+                { id: 'all', label: 'All Time' },
+              ] as const
+            ).map((r) => (
+              <button
+                key={r.id}
+                onClick={() => setRange(r.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  range === r.id
+                    ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPdfModalOpen(true)}
+            className="os-btn-primary px-3.5 py-2 text-xs whitespace-nowrap shrink-0"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>Export PDF</span>
+          </button>
         </div>
       </div>
 
@@ -491,6 +505,12 @@ export const AnalyticsPage: React.FC = () => {
           </div>
         )}
       </div>
+      <PdfExportModal
+        open={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        initialRange={range}
+        preset="analytics"
+      />
     </div>
   );
 };

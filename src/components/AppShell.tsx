@@ -387,6 +387,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <X className="w-5 h-5" />
               </button>
             </div>
+            <PWAInstallButton variant="sheet-card" onTriggered={() => setMoreOpen(false)} />
             <div className="grid grid-cols-2 gap-2.5">
               {visibleNav.slice(4).map((item) => {
                 const Icon = item.icon;

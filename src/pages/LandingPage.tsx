@@ -480,13 +480,16 @@ export const LandingPage: React.FC = () => {
                 All notes, timers, syllabus progress, and exam logs live inside your device&apos;s IndexedDB database. Install it directly from your browser or run the included Capacitor Android build.
               </p>
             </div>
-            <button
-              onClick={handlePrimaryCta}
-              className="os-btn-primary px-6 py-3.5 text-sm font-semibold whitespace-nowrap shrink-0"
-            >
-              <span>Start Tracking Your HSC Preparation</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <PWAInstallButton variant="primary" />
+              <button
+                onClick={handlePrimaryCta}
+                className="os-btn-primary px-6 py-3.5 text-sm font-semibold whitespace-nowrap shrink-0"
+              >
+                <span>Start Tracking Your HSC Preparation</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </section>
