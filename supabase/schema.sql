@@ -36,16 +36,22 @@ create policy "Users manage own profile"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
--- 3. Accurate Total Visitors counter + deduplicated unique visitor ledger
+-- 3. Accurate Total Visitors counter (seeded at 290 baseline, counts every visit including repeat visits)
 create table if not exists public.site_visitor_stats (
   id text primary key,
-  total_visitors bigint not null default 0 check (total_visitors >= 0),
+  total_visitors bigint not null default 290 check (total_visitors >= 0),
   updated_at timestamptz not null default now()
 );
 
 insert into public.site_visitor_stats (id, total_visitors)
-values ('global', 0)
-on conflict (id) do nothing;
+values ('global', 290)
+on conflict (id) do update
+  set total_visitors = case
+    when public.site_visitor_stats.total_visitors < 290
+      then public.site_visitor_stats.total_visitors + 290
+    else public.site_visitor_stats.total_visitors
+  end,
+  updated_at = now();
 
 alter table public.site_visitor_stats enable row level security;
 
@@ -58,8 +64,12 @@ create policy "Anyone can read visitor stats"
 create table if not exists public.site_unique_visitors (
   visitor_id text primary key,
   first_seen_at timestamptz not null default now(),
-  last_seen_at timestamptz not null default now()
+  last_seen_at timestamptz not null default now(),
+  visit_count integer not null default 1
 );
+
+alter table public.site_unique_visitors
+  add column if not exists visit_count integer not null default 1;
 
 alter table public.site_unique_visitors enable row level security;
 
@@ -71,36 +81,26 @@ set search_path = public
 as $$
 declare
   v_clean_id text := trim(coalesce(p_visitor_id, ''));
-  v_inserted text;
   v_total bigint;
 begin
-  if char_length(v_clean_id) < 8 or char_length(v_clean_id) > 128 then
+  if char_length(v_clean_id) < 4 or char_length(v_clean_id) > 128 then
     raise exception 'Invalid visitor identifier';
   end if;
 
-  insert into public.site_unique_visitors (visitor_id, first_seen_at, last_seen_at)
-  values (v_clean_id, now(), now())
-  on conflict (visitor_id) do nothing
-  returning visitor_id into v_inserted;
+  insert into public.site_unique_visitors (visitor_id, first_seen_at, last_seen_at, visit_count)
+  values (v_clean_id, now(), now(), 1)
+  on conflict (visitor_id) do update
+    set last_seen_at = now(),
+        visit_count = public.site_unique_visitors.visit_count + 1;
 
-  if v_inserted is not null then
-    insert into public.site_visitor_stats (id, total_visitors, updated_at)
-    values ('global', 1, now())
-    on conflict (id) do update
-      set total_visitors = public.site_visitor_stats.total_visitors + 1,
-          updated_at = now()
-    returning total_visitors into v_total;
-  else
-    update public.site_unique_visitors
-    set last_seen_at = now()
-    where visitor_id = v_clean_id;
+  insert into public.site_visitor_stats (id, total_visitors, updated_at)
+  values ('global', 291, now())
+  on conflict (id) do update
+    set total_visitors = greatest(public.site_visitor_stats.total_visitors, 290) + 1,
+        updated_at = now()
+  returning total_visitors into v_total;
 
-    select total_visitors into v_total
-    from public.site_visitor_stats
-    where id = 'global';
-  end if;
-
-  return coalesce(v_total, 0);
+  return coalesce(v_total, 291);
 end;
 $$;
 
@@ -110,7 +110,7 @@ language sql
 security definer
 set search_path = public
 as $$
-  select coalesce((select total_visitors from public.site_visitor_stats where id = 'global'), 0);
+  select coalesce((select total_visitors from public.site_visitor_stats where id = 'global'), 290);
 $$;
 
 grant execute on function public.record_site_visit(text) to anon, authenticated;
@@ -123,4 +123,5 @@ exception
   when duplicate_object then null;
   when undefined_object then null;
 end $$;
+
 

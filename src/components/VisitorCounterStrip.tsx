@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 interface VisitorCounterStripProps {
@@ -44,13 +44,11 @@ export const VisitorCounterStrip: React.FC<VisitorCounterStripProps> = ({
               Live Visitors:
             </span>
             <span className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white">
-              {connectionState === 'unconfigured'
-                ? '—'
-                : connectionState === 'connecting' && liveVisitors === null
-                  ? '...'
-                  : liveVisitors !== null
-                    ? formatNumber(liveVisitors)
-                    : 'Offline'}
+              {connectionState === 'connecting' && liveVisitors === null
+                ? '...'
+                : liveVisitors !== null
+                  ? formatNumber(liveVisitors)
+                  : '—'}
             </span>
           </div>
         </div>
@@ -69,40 +67,32 @@ export const VisitorCounterStrip: React.FC<VisitorCounterStripProps> = ({
               Total Visitors:
             </span>
             <span className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white">
-              {connectionState === 'unconfigured'
-                ? '—'
-                : totalVisitors !== null
-                  ? formatNumber(totalVisitors)
-                  : needsSchemaSetup
-                    ? 'SQL Setup Required'
-                    : '...'}
+              {totalVisitors !== null
+                ? formatNumber(totalVisitors)
+                : needsSchemaSetup
+                  ? 'SQL Setup Required'
+                  : '...'}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Contextual link/status */}
+      {/* Contextual status */}
       <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-        {connectionState === 'unconfigured' ? (
-          <Link
-            to="/account"
-            className="inline-flex items-center gap-1.5 font-medium text-violet-600 dark:text-violet-400 hover:underline"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Connect Supabase to activate live counters</span>
-          </Link>
-        ) : needsSchemaSetup ? (
+        {needsSchemaSetup ? (
           <Link
             to="/account"
             className="font-medium text-amber-600 dark:text-amber-400 hover:underline"
           >
             Run visitor SQL in Account &amp; Sync
           </Link>
+        ) : connectionState === 'offline' ? (
+          <span>Local offline visit counter</span>
         ) : (
           <span>
             {variant === 'landing'
-              ? 'Real-time unique visitor count'
-              : 'Real-time active & unique visitors'}
+              ? 'Real-time live & total site visits'
+              : 'Live active sessions & total visits'}
           </span>
         )}
       </div>
