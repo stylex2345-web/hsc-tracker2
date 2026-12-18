@@ -5,11 +5,8 @@ import {
   BarChart3,
   BookOpenCheck,
   CalendarClock,
-  CheckCircle2,
   ChevronRight,
   RefreshCw,
-  Smartphone,
-  Timer,
   UserPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -19,7 +16,6 @@ import { VisitorCounterStrip } from '../components/VisitorCounterStrip';
 import { HSC_SUBJECT_CATALOG, getCatalogForGroup } from '../data/syllabusData';
 import { AcademicGroup } from '../types';
 import heroDeskImg from '../assets/images/hsc_hero_desk_1796111614566.jpg';
-import notebookDetailImg from '../assets/images/hsc_notebook_detail_1796111615569.jpg';
 
 export const LandingPage: React.FC = () => {
   const { profile, authUser } = useApp();
@@ -58,7 +54,7 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0B0D17] text-slate-900 dark:text-[#F8FAFC]">
-      {/* Strict 3-zone Top Bar Contract */}
+      {/* Clean 3-zone Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/85 dark:border-white/[0.07] bg-white/85 dark:bg-[#0B0D17]/85 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           <Link
@@ -69,25 +65,22 @@ export const LandingPage: React.FC = () => {
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
-            <a href="#capabilities" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
-              Capabilities
+            <a href="#features" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
+              Features
             </a>
             <a href="#syllabus" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               Syllabus
-            </a>
-            <a href="#android-offline" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
-              Offline &amp; Android
             </a>
             <Link to="/about" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               About
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <TopCornerMenus variant="landing" />
             <button
               onClick={handlePrimaryCta}
-              className="os-btn-primary px-3.5 sm:px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
+              className="os-btn-primary px-4 py-2 text-xs sm:text-sm whitespace-nowrap shrink-0"
             >
               {profile?.onboardingCompleted ? 'Open Dashboard' : 'Get Started'}
             </button>
@@ -95,30 +88,30 @@ export const LandingPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Calm, Focused Hero */}
       <section className="os-hero-glow relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-16 lg:pb-20 space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs font-semibold text-violet-600 dark:text-violet-400 tracking-wide">
-                Bangladesh HSC Preparation Workspace · Web &amp; Android
+                Bangladesh HSC Study Workspace · Offline &amp; Android Ready
               </p>
               <h1
                 className="mt-3 font-display font-bold tracking-tight text-slate-900 dark:text-white leading-[1.08]"
-                style={{ fontSize: 'clamp(2.25rem, 4.2vw, 3.6rem)', textWrap: 'balance' }}
+                style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)', textWrap: 'balance' }}
               >
                 Plan smarter. Study consistently. Achieve your goal.
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                An offline-first academic operating system built for Science, Humanities, and Business Studies students in Bangladesh. Track chapters, focus sessions, spaced revisions, and board-style exam scores without accounts or distractions.
+              <p className="mt-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                Track NCTB chapters, daily focus sessions, spaced revisions, and board exam scores in one calm, offline-ready workspace.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button
                   onClick={handlePrimaryCta}
                   className="os-btn-primary px-6 py-3.5 text-sm font-semibold whitespace-nowrap"
                 >
-                  <span>Start Tracking Your HSC Preparation</span>
+                  <span>{profile?.onboardingCompleted ? 'Open My Workspace' : 'Start Studying Free'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <Link
@@ -126,243 +119,118 @@ export const LandingPage: React.FC = () => {
                   className="os-btn-secondary px-5 py-3.5 text-sm whitespace-nowrap"
                 >
                   <UserPlus className="w-4 h-4 text-violet-500" />
-                  <span>{authUser ? 'Account & Cloud Sync' : 'Create Account / Sign In'}</span>
+                  <span>{authUser ? 'Account & Sync' : 'Sign In / Sync'}</span>
                 </Link>
                 <PWAInstallButton variant="primary" />
               </div>
-
-              <div className="mt-8 pt-6 border-t border-slate-200/85 dark:border-white/[0.08] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-                <span>No login required</span>
-                <span aria-hidden="true">·</span>
-                <span>100% offline IndexedDB storage</span>
-                <span aria-hidden="true">·</span>
-                <span>Shared Web, PWA &amp; Android codebase</span>
-              </div>
-
-              <VisitorCounterStrip variant="landing" className="mt-5" />
             </div>
 
             <div className="lg:col-span-6">
-              <div className="group relative h-full min-h-[300px] lg:min-h-[440px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/12 bg-gradient-to-br from-[#141827] via-[#1B2033] to-[#0B0D17] shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)]">
+              <div className="relative h-[280px] sm:h-[340px] lg:h-[400px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/12 bg-gradient-to-br from-[#141827] via-[#1B2033] to-[#0B0D17] shadow-[0_24px_60px_-20px_rgba(15,23,42,0.4)]">
                 <img
                   src={heroDeskImg}
                   alt="Minimalist HSC study workspace with textbooks and analytics"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                  className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B0D17]/85 via-[#0B0D17]/35 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B0D17]/85 via-[#0B0D17]/35 to-transparent"
                 />
                 <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
-                  <span className="font-medium">NCTB-aligned Chapters · CQ &amp; MCQ Progress · Focus Timer</span>
-                  <span className="font-mono-tabular text-sky-300">Offline Ready</span>
+                  <span className="font-medium">No login required · 100% offline storage</span>
+                  <span className="font-mono-tabular text-sky-300">Web &amp; Android</span>
                 </div>
               </div>
             </div>
           </div>
+
+          <VisitorCounterStrip variant="landing" />
         </div>
       </section>
 
-      {/* Capabilities Asymmetric Bento Grid */}
-      <section id="capabilities" className="border-t border-slate-200/85 dark:border-white/[0.07] bg-white/60 dark:bg-[#101423] py-16 lg:py-24">
+      {/* Simple 4-Card Core Features Grid */}
+      <section id="features" className="border-t border-slate-200/85 dark:border-white/[0.07] bg-white/60 dark:bg-[#101423] py-14 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ textWrap: 'balance' }}>
-              Everything required to manage two years of HSC coursework
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Everything you need, nothing in the way
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-              Built around how Bangladeshi college students actually prepare for Board CQ, MCQ, and Model Tests.
+            <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              Built for Science, Humanities, and Business Studies students preparing for HSC Board exams.
             </p>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
-            {/* Marquee Card 01 */}
-            <div className="lg:col-span-6 os-card p-6 sm:p-7 flex flex-col justify-between">
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="os-card p-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-violet-500/12 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
+                <BookOpenCheck className="w-5 h-5" />
+              </div>
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                    01.
-                  </span>
-                  <div className="w-9 h-9 rounded-xl bg-violet-500/12 text-violet-600 dark:text-violet-300 flex items-center justify-center">
-                    <BookOpenCheck className="w-4 h-4" />
-                  </div>
-                </div>
-                <h3 className="mt-4 font-display text-xl font-semibold text-slate-900 dark:text-white">
-                  Chapter, Topic &amp; Stage Tracking
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+                  NCTB Chapter &amp; Stage Tracker
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Track textbook reading, lectures, personal notes, MCQ practice, CQ writing, chapter tests, and spaced revisions per chapter with Bangla and English titles across NCTB Full and Short syllabi.
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Track reading, notes, MCQ, CQ, and tests per chapter across {HSC_SUBJECT_CATALOG.length} pre-loaded NCTB papers or custom subjects.
                 </p>
               </div>
-              <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.07] flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <span>7 completion stages</span>
-                <span aria-hidden="true">·</span>
-                <span>Formulas &amp; definitions</span>
-                <span aria-hidden="true">·</span>
-                <span>JSON syllabus import</span>
-              </div>
             </div>
 
-            {/* Marquee Card 02 */}
-            <div className="lg:col-span-6 os-card p-6 sm:p-7 flex flex-col justify-between">
+            <div className="os-card p-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+                <CalendarClock className="w-5 h-5" />
+              </div>
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                    02.
-                  </span>
-                  <div className="w-9 h-9 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300 flex items-center justify-center">
-                    <CalendarClock className="w-4 h-4" />
-                  </div>
-                </div>
-                <h3 className="mt-4 font-display text-xl font-semibold text-slate-900 dark:text-white">
-                  Smart Study Planner &amp; Academic Calendar
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+                  Daily Planner &amp; Focus Timer
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Schedule daily, weekly, and monthly study blocks tied directly to subjects and chapters. Drag tasks across days, auto-roll unfinished tasks to today, and compare planned versus actual hours.
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Plan study blocks and run background-safe Pomodoro or custom timers that log directly to your daily streak.
                 </p>
               </div>
-              <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.07] flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <span>Daily / Weekly / Monthly</span>
-                <span aria-hidden="true">·</span>
-                <span>Drag-and-drop rescheduling</span>
-                <span aria-hidden="true">·</span>
-                <span>Unified exam timeline</span>
+            </div>
+
+            <div className="os-card p-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <RefreshCw className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+                  Smart Spaced Revisions
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Automatically schedules 1, 3, 7, 15, and 30-day review reminders whenever you complete a chapter.
+                </p>
               </div>
             </div>
 
-            {/* Card 03 */}
-            <div className="lg:col-span-4 os-card p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                  03.
-                </span>
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                  <Timer className="w-4 h-4" />
-                </div>
+            <div className="os-card p-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <BarChart3 className="w-5 h-5" />
               </div>
-              <h3 className="mt-3.5 font-display text-lg font-semibold text-slate-900 dark:text-white">
-                Persistent Focus Timer
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Pomodoro 25/5, 50/10, custom countdowns, and stopwatch modes that stay accurate across backgrounding and reloads.
-              </p>
-            </div>
-
-            {/* Card 04 */}
-            <div className="lg:col-span-4 os-card p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                  04.
-                </span>
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-                  <RefreshCw className="w-4 h-4" />
-                </div>
+              <div>
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
+                  Exam Countdown &amp; PDF Reports
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Track board exam milestones, spot weak chapters early, and export clean offline PDF study reports anytime.
+                </p>
               </div>
-              <h3 className="mt-3.5 font-display text-lg font-semibold text-slate-900 dark:text-white">
-                Spaced Revision Center
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Automatically schedule 1, 3, 7, 15, and 30-day review cycles after finishing a chapter, prioritizing overdue topics.
-              </p>
-            </div>
-
-            {/* Card 05 */}
-            <div className="lg:col-span-4 os-card p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                  05.
-                </span>
-                <div className="w-8 h-8 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center">
-                  <BarChart3 className="w-4 h-4" />
-                </div>
-              </div>
-              <h3 className="mt-3.5 font-display text-lg font-semibold text-slate-900 dark:text-white">
-                Exam &amp; Weak Chapter Analytics
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Record MCQ, CQ, and Model Test marks with Bangladesh HSC grading (A+ to F) and surface chapters needing focus.
-              </p>
-            </div>
-
-            {/* Wide Card 06 */}
-            <div className="lg:col-span-12 os-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
-                  <Smartphone className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                    06.
-                  </span>
-                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                    Offline PWA, Android APK &amp; Optional Supabase Cloud Sync
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-3xl">
-                    Every feature runs locally inside your browser or Android phone without internet. Create a free student account only when you want cross-device cloud backup.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={handlePrimaryCta}
-                className="os-btn-secondary px-4 py-2.5 text-xs whitespace-nowrap shrink-0 self-start md:self-center"
-              >
-                <span>Explore Workspace</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Syllabus Flexibility & Live NCTB Explorer Section */}
-      <section id="syllabus" className="py-16 lg:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-5">
-            <div className="group h-full min-h-[280px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/12 bg-gradient-to-br from-[#141827] via-[#1B2033] to-[#0B0D17] shadow-[0_20px_50px_-20px_rgba(15,23,42,0.4)]">
-              <img
-                src={notebookDetailImg}
-                alt="Physics equations notebook and structured syllabus binder"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 flex flex-col justify-center">
-            <p className="text-xs font-semibold text-violet-600 dark:text-violet-400 tracking-wide">
-              NCTB Textbook Database · {HSC_SUBJECT_CATALOG.length} Subject Papers
-            </p>
-            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ textWrap: 'balance' }}>
-              Science, Humanities &amp; Business Studies — customizable to your exact board syllabus
-            </h2>
-            <p className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Every 1st and 2nd paper comes pre-loaded with official NCTB textbook chapters, topics, and subtopics. Add or reorder chapters, switch between NCTB Full and Short syllabi, or import a JSON syllabus shared by your college or batch.
-            </p>
-            <ul className="mt-6 space-y-3 text-sm text-slate-700 dark:text-slate-300">
-              {[
-                'Covers Compulsory (Bangla, English, ICT), Science, Business Studies, and 18 Humanities papers',
-                'Supports custom subjects, 4th optional subject selection, and JSON syllabus import/export',
-                'Full JSON backup, CSV analytics export, and zero vendor lock-in',
-              ].map((pt) => (
-                <li key={pt} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Interactive NCTB Syllabus Preview */}
+      {/* Interactive NCTB Syllabus Explorer */}
+      <section id="syllabus" className="py-14 lg:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="os-card p-6 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-white/[0.07]">
             <div>
-              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
-                Explore Included NCTB Chapters
-              </h3>
+              <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+                Preview Included NCTB Syllabus
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Select a stream and paper below to preview textbook chapters included out of the box.
+                Pick your HSC group to browse pre-loaded 1st &amp; 2nd paper chapters.
               </p>
             </div>
             <div className="os-segmented self-start sm:self-auto">
@@ -417,7 +285,7 @@ export const LandingPage: React.FC = () => {
               })}
             </div>
 
-            <div className="lg:col-span-7 os-surface-subtle p-4 sm:p-5 flex flex-col justify-between">
+            <div className="lg:col-span-7 os-surface-subtle p-4 sm:p-5">
               {activePreviewSubject && (
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-white/[0.07]">
@@ -435,7 +303,7 @@ export const LandingPage: React.FC = () => {
                       {activePreviewSubject.chapters.length} Chapters
                     </span>
                   </div>
-                  <div className="mt-3 max-h-52 overflow-y-auto pr-1 divide-y divide-slate-200/60 dark:divide-white/[0.05]">
+                  <div className="mt-3 max-h-56 overflow-y-auto pr-1 divide-y divide-slate-200/60 dark:divide-white/[0.05]">
                     {activePreviewSubject.chapters.map((ch) => (
                       <div key={ch.stableKey ?? ch.number} className="py-2 flex items-start justify-between gap-3 text-xs">
                         <div className="min-w-0">
@@ -445,11 +313,6 @@ export const LandingPage: React.FC = () => {
                           <span className="font-medium text-slate-800 dark:text-slate-100">
                             {ch.title}
                           </span>
-                          {ch.banglaTitle && (
-                            <span className="block sm:inline sm:ml-2 text-slate-500 dark:text-slate-400">
-                              {ch.banglaTitle}
-                            </span>
-                          )}
                         </div>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0 font-mono-tabular">
                           {ch.topics.length} topics
@@ -464,38 +327,8 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Android & Offline */}
-      <section id="android-offline" className="border-t border-slate-200/85 dark:border-white/[0.07] bg-white/60 dark:bg-[#101423] py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="os-card os-hero-glow p-7 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-600 dark:text-sky-400">
-                <Smartphone className="w-4 h-4" />
-                <span>PWA + Capacitor Android Ready</span>
-              </div>
-              <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Study anywhere, even with mobile data turned off
-              </h2>
-              <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                All notes, timers, syllabus progress, and exam logs live inside your device&apos;s IndexedDB database. Install it directly from your browser or run the included Capacitor Android build.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <PWAInstallButton variant="primary" />
-              <button
-                onClick={handlePrimaryCta}
-                className="os-btn-primary px-6 py-3.5 text-sm font-semibold whitespace-nowrap shrink-0"
-              >
-                <span>Start Tracking Your HSC Preparation</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Quiet Footer */}
-      <footer className="border-t border-slate-200/85 dark:border-white/[0.07] py-10">
+      <footer className="border-t border-slate-200/85 dark:border-white/[0.07] py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <span>HSC Study OS · Plan smarter. Study consistently. Achieve your goal.</span>
           <div className="flex flex-wrap items-center gap-6">
@@ -503,7 +336,7 @@ export const LandingPage: React.FC = () => {
               href="mailto:risatadnan5@gmail.com?subject=HSC%20Study%20OS%20-%20Suggestions%20%26%20Bug%20Report"
               className="hover:text-slate-900 dark:hover:text-white transition-colors"
             >
-              Email Creator
+              Feedback / Email
             </a>
             <a
               href="https://www.facebook.com/risatadnan24/"
@@ -511,7 +344,7 @@ export const LandingPage: React.FC = () => {
               rel="noopener noreferrer"
               className="hover:text-slate-900 dark:hover:text-white transition-colors"
             >
-              Creator Profile (Facebook)
+              Facebook
             </a>
             <Link to="/about" className="hover:text-slate-900 dark:hover:text-white transition-colors">
               About

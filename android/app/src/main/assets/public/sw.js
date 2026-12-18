@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "da8c8b1ce57b5b0b03b90fdaad2fd66f"
   }, {
     "url": "index.html",
-    "revision": "f021edb66e5e827193ef82b4c3844a63"
+    "revision": "c4058e5ba047c2482a2ec5141a7d12ba"
   }, {
     "url": "icon.svg",
     "revision": "5f1234ee4b6ead4e5d4f3547a77e0ced"
@@ -110,40 +110,37 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/web-wDV_9M4b.js",
+    "url": "assets/web-xlvKbTsO.js",
     "revision": null
   }, {
-    "url": "assets/web-LiZs4HMj.js",
+    "url": "assets/web-EX4EeeAF.js",
     "revision": null
   }, {
-    "url": "assets/web-DCZECue2.js",
+    "url": "assets/web-ClRqZaEL.js",
     "revision": null
   }, {
-    "url": "assets/web-BtH6WbwG.js",
+    "url": "assets/web-CgUcl-Ah.js",
     "revision": null
   }, {
-    "url": "assets/web-Bo4D3ZrO.js",
+    "url": "assets/web-BZ54-vf1.js",
     "revision": null
   }, {
-    "url": "assets/web-BC3hI7Rz.js",
+    "url": "assets/web-B18GO5jb.js",
     "revision": null
   }, {
     "url": "assets/purify.es-B_dfWLHp.js",
     "revision": null
   }, {
-    "url": "assets/index.es-DjRfkpMF.js",
+    "url": "assets/index.es-DXrTMQhq.js",
     "revision": null
   }, {
-    "url": "assets/index-D0okNEr7.js",
+    "url": "assets/index-npUes_9v.css",
     "revision": null
   }, {
-    "url": "assets/index-CC3Rb7Sr.css",
+    "url": "assets/index-CNMVhiPK.js",
     "revision": null
   }, {
-    "url": "assets/html2canvas-BKfu9Aty.js",
-    "revision": null
-  }, {
-    "url": "assets/hsc_notebook_detail_1796111615569-cACNDLft.jpg",
+    "url": "assets/html2canvas-DqzQjVDi.js",
     "revision": null
   }, {
     "url": "assets/hsc_hero_desk_1796111614566-BBeOKatv.jpg",

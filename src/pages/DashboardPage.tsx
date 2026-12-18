@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
-  BookOpen,
   Calendar,
   CheckCircle2,
   ChevronRight,
@@ -12,7 +11,6 @@ import {
   Layers,
   Plus,
   RefreshCw,
-  Target,
   Timer,
   X,
 } from 'lucide-react';
@@ -36,7 +34,6 @@ import {
 } from '../services/analyticsService';
 import { addDaysLocal, formatLocalDate } from '../db/database';
 import { ProgressRing } from '../components/ProgressRing';
-import { SubjectIcon } from '../components/SubjectIcon';
 import { VisitorCounterStrip } from '../components/VisitorCounterStrip';
 import { StreakConsistencyWidget } from '../components/StreakConsistencyWidget';
 import { ExamCountdownMilestoneWidget } from '../components/ExamCountdownMilestoneWidget';
@@ -68,6 +65,9 @@ export const DashboardPage: React.FC = () => {
   const [qsMinutes, setQsMinutes] = useState(45);
   const [qsNotes, setQsNotes] = useState('');
 
+  const [dailyHubTab, setDailyHubTab] = useState<'tasks' | 'revisions' | 'continue'>('tasks');
+  const [watchTab, setWatchTab] = useState<'exams' | 'weak'>('exams');
+
   useEffect(() => {
     if (!quickSessionOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -96,7 +96,6 @@ export const DashboardPage: React.FC = () => {
         weekday: 'long',
         day: 'numeric',
         month: 'short',
-        year: 'numeric',
       }),
     []
   );
@@ -126,39 +125,9 @@ export const DashboardPage: React.FC = () => {
       .slice(0, 4);
   }, [chapters]);
 
-  const recentlyStudiedSubjects = useMemo(() => {
-    const seen = new Set<string>();
-    const ordered: typeof subjects = [];
-    const sortedSessions = [...sessions].sort((a, b) => b.endTime.localeCompare(a.endTime));
-    for (const s of sortedSessions) {
-      if (!seen.has(s.subjectId)) {
-        const subj = subjects.find((x) => x.id === s.subjectId);
-        if (subj) {
-          seen.add(s.subjectId);
-          ordered.push(subj);
-        }
-      }
-      if (ordered.length >= 4) break;
-    }
-    return ordered;
-  }, [sessions, subjects]);
-
   const quickRevisions = useMemo(() => {
     return [...summary.overdueRevisions, ...summary.dueTodayRevisions].slice(0, 5);
   }, [summary.overdueRevisions, summary.dueTodayRevisions]);
-
-  const academicFocusPrompt = useMemo(() => {
-    if (summary.overdueRevisions.length > 0) {
-      return `You have ${summary.overdueRevisions.length} overdue revision${summary.overdueRevisions.length > 1 ? 's' : ''}. Clearing a short review cycle keeps retention sharp.`;
-    }
-    if (summary.todayMinutes >= summary.dailyGoalMinutes && summary.dailyGoalMinutes > 0) {
-      return 'Daily study goal reached. Use remaining energy for light MCQ review or wrap up cleanly.';
-    }
-    if (summary.weakChapters.length > 0) {
-      return `${summary.weakChapters[0].chapter.title} currently carries the highest priority score for review.`;
-    }
-    return 'Steady daily consistency compounds faster than marathon sessions before exams.';
-  }, [summary]);
 
   const handleToggleTask = async (taskId: string) => {
     const target = tasks.find((t) => t.id === taskId);
@@ -203,24 +172,21 @@ export const DashboardPage: React.FC = () => {
   const dailyGoalHours = Number((summary.dailyGoalMinutes / 60).toFixed(1));
 
   return (
-    <div className="space-y-6">
-      {/* Command Header */}
+    <div className="space-y-5">
+      {/* Row 1: Calm Welcome & Today's Target */}
       <section className="os-card os-hero-glow p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {todayFormatted} · {profile?.academicYear ?? 'HSC'} · {profile?.board ?? 'Dhaka'} Board
           </p>
-          <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {greeting}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-            {academicFocusPrompt}
-          </p>
 
-          <div className="mt-4 max-w-md">
+          <div className="mt-3.5 max-w-md">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-slate-500 dark:text-slate-400 font-medium">
-                Today&apos;s Target ({formatMinutesToHours(summary.todayMinutes)} / {formatMinutesToHours(summary.dailyGoalMinutes)})
+                Today&apos;s Goal ({formatMinutesToHours(summary.todayMinutes)} / {formatMinutesToHours(summary.dailyGoalMinutes)})
               </span>
               <span className="font-mono-tabular font-semibold text-violet-600 dark:text-violet-300">
                 {summary.dailyGoalPercent}%
@@ -236,91 +202,50 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {daysUntilExam !== null && (
-            <button
-              type="button"
-              onClick={() =>
-                document
-                  .getElementById('hsc-exam-countdown')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-              }
-              className="os-surface-subtle px-4 py-2.5 flex items-center gap-3 text-left hover:border-sky-500/45 transition-colors"
-            >
-              <div className="w-8 h-8 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0">
-                <Calendar className="w-4 h-4 text-sky-500" />
-              </div>
-              <div>
-                <div className="font-mono-tabular text-sm font-bold text-slate-900 dark:text-white leading-tight">
-                  {daysUntilExam >= 0 ? `${daysUntilExam} days` : 'Exam period'}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">HSC Countdown</div>
-              </div>
-            </button>
-          )}
+          <button
+            onClick={() => navigate('/timer')}
+            className="os-btn-primary px-4 py-2.5 text-sm whitespace-nowrap"
+          >
+            <Timer className="w-4 h-4" />
+            <span>Start Focus Timer</span>
+          </button>
           <button
             onClick={() => {
               setQsSubjectId(subjects[0]?.id ?? '');
               setQuickSessionOpen(true);
             }}
-            className="os-btn-primary px-4 py-2.5 text-sm whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Log Study Session</span>
-          </button>
-          <button
-            onClick={() => navigate('/timer')}
             className="os-btn-secondary px-4 py-2.5 text-sm whitespace-nowrap"
           >
-            <Timer className="w-4 h-4 text-violet-500" />
-            <span>Start Timer</span>
+            <Plus className="w-4 h-4 text-violet-500" />
+            <span>Log Study</span>
           </button>
         </div>
       </section>
 
-      {/* Live & Total Visitors */}
-      <VisitorCounterStrip variant="dashboard" />
-
-      {/* Daily Study Streak Flame & Consistency Tracker */}
-      <StreakConsistencyWidget
-        sessions={sessions}
-        dailyGoalMinutes={summary.dailyGoalMinutes}
-        todayMinutes={summary.todayMinutes}
-        onStartTimer={() => navigate('/timer')}
-        onLogSession={() => {
-          setQsSubjectId(subjects[0]?.id ?? '');
-          setQuickSessionOpen(true);
-        }}
-      />
-
-      {/* HSC Exam Countdown Timer & Board Exam Milestone Tracker */}
-      <ExamCountdownMilestoneWidget
-        profile={profile}
-        overallProgress={summary.overallProgress}
-        remainingChapters={summary.remainingChapters}
-        exams={exams}
-        onUpdateProfile={updateProfile}
-        onOpenExamTracker={() => navigate('/exams')}
-        onNotify={(title, description) =>
-          pushToast({ title, description, tone: 'success' })
-        }
-      />
-
-      {/* 6 Core Dashboard Metric Cards */}
-      <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-        <div className="os-card os-card-interactive p-4">
+      {/* Row 2: 4 Essential At-a-Glance Metrics */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <button
+          type="button"
+          onClick={() => navigate('/subjects')}
+          className="os-card os-card-interactive p-4 text-left"
+        >
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Overall Progress</span>
+            <span>Syllabus Progress</span>
             <Layers className="w-3.5 h-3.5 text-violet-500" />
           </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
             {summary.overallProgress}%
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            {summary.inProgressChapters} in progress
+            {summary.completedChapters}/{summary.totalChapters} chapters done
           </div>
-        </div>
+        </button>
 
-        <div className="os-card os-card-interactive p-4">
+        <button
+          type="button"
+          onClick={() => navigate('/analytics')}
+          className="os-card os-card-interactive p-4 text-left"
+        >
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Today&apos;s Study</span>
             <Clock className="w-3.5 h-3.5 text-sky-500" />
@@ -331,25 +256,17 @@ export const DashboardPage: React.FC = () => {
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             {formatMinutesToHours(summary.weeklyMinutes)} this week
           </div>
-        </div>
+        </button>
 
-        <div className="os-card os-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Daily Goal</span>
-            <Target className="w-3.5 h-3.5 text-indigo-500" />
-          </div>
-          <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
-            {summary.dailyGoalPercent}%
-          </div>
-          <div className="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-violet-500 to-sky-400 rounded-full transition-all duration-300"
-              style={{ width: `${summary.dailyGoalPercent}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="os-card os-card-interactive p-4">
+        <button
+          type="button"
+          onClick={() =>
+            document
+              .getElementById('hsc-study-streak')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }
+          className="os-card os-card-interactive p-4 text-left"
+        >
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Study Streak</span>
             <Flame className="w-3.5 h-3.5 text-amber-500" />
@@ -358,41 +275,64 @@ export const DashboardPage: React.FC = () => {
             {summary.currentStreak}d
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            Best: {summary.longestStreak}d
+            Best streak: {summary.longestStreak}d
           </div>
-        </div>
+        </button>
 
-        <div className="os-card os-card-interactive p-4">
+        <button
+          type="button"
+          onClick={() =>
+            document
+              .getElementById('hsc-exam-countdown')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }
+          className="os-card os-card-interactive p-4 text-left"
+        >
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Completed</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-          </div>
-          <div className="mt-2 font-mono-tabular text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-            {summary.completedChapters}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            of {summary.totalChapters} chapters
-          </div>
-        </div>
-
-        <div className="os-card os-card-interactive p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Remaining</span>
-            <RefreshCw className="w-3.5 h-3.5 text-slate-400" />
+            <span>HSC Exam</span>
+            <Calendar className="w-3.5 h-3.5 text-sky-500" />
           </div>
           <div className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
-            {summary.remainingChapters}
+            {daysUntilExam !== null && daysUntilExam >= 0 ? `${daysUntilExam}d` : 'Active'}
           </div>
           <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            {summary.revisionPendingChapters} revision due
+            {summary.revisionPendingChapters} revisions due
           </div>
+        </button>
+      </section>
+
+      {/* Row 3: Side-by-Side Streak Consistency & HSC Exam Countdown */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <div className="xl:col-span-6">
+          <StreakConsistencyWidget
+            sessions={sessions}
+            dailyGoalMinutes={summary.dailyGoalMinutes}
+            todayMinutes={summary.todayMinutes}
+            onStartTimer={() => navigate('/timer')}
+            onLogSession={() => {
+              setQsSubjectId(subjects[0]?.id ?? '');
+              setQuickSessionOpen(true);
+            }}
+          />
+        </div>
+        <div className="xl:col-span-6">
+          <ExamCountdownMilestoneWidget
+            profile={profile}
+            overallProgress={summary.overallProgress}
+            remainingChapters={summary.remainingChapters}
+            exams={exams}
+            onUpdateProfile={updateProfile}
+            onOpenExamTracker={() => navigate('/exams')}
+            onNotify={(title, description) =>
+              pushToast({ title, description, tone: 'success' })
+            }
+          />
         </div>
       </section>
 
-      {/* Main Analytics + Ring Row */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Overall Ring & Subject Progress Bars */}
-        <div className="lg:col-span-5 os-card p-6 flex flex-col">
+      {/* Row 4: Syllabus Mastery & Weekly Activity */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 os-card p-5 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold">Syllabus Mastery</h2>
             <button
@@ -407,7 +347,7 @@ export const DashboardPage: React.FC = () => {
           <div className="my-5 flex items-center gap-6">
             <ProgressRing
               value={summary.overallProgress}
-              size={130}
+              size={120}
               strokeWidth={10}
               sublabel="Syllabus"
             />
@@ -436,7 +376,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-3 mt-auto max-h-60 overflow-y-auto pr-1">
+          <div className="space-y-2.5 mt-auto max-h-52 overflow-y-auto pr-1">
             {subjects.slice(0, 6).map((subj) => {
               const pct = getSubjectCompletion(subj.id, chapters);
               return (
@@ -445,7 +385,7 @@ export const DashboardPage: React.FC = () => {
                   onClick={() => navigate(`/subjects/${subj.id}`)}
                   className="w-full text-left group p-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors"
                 >
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex items-center justify-between text-xs mb-1">
                     <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-violet-600 dark:group-hover:text-violet-300 transition-colors truncate flex items-center gap-1.5">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
@@ -475,25 +415,24 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Weekly Activity Chart */}
-        <div className="lg:col-span-7 os-card p-6 flex flex-col">
+        <div className="lg:col-span-7 os-card p-5 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-base font-semibold">Weekly Study Activity</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Hours logged over the last 7 days · Goal {dailyGoalHours}h/day
+                Last 7 days · Goal {dailyGoalHours}h/day
               </p>
             </div>
             <button
               onClick={() => navigate('/analytics')}
               className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline inline-flex items-center gap-1"
             >
-              <span>Full Analytics</span>
+              <span>Analytics</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="flex-1 min-h-[245px]">
+          <div className="flex-1 min-h-[235px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeklyChartData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
                 <defs>
@@ -550,220 +489,281 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Tasks, Continue Studying, Revisions */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Today's Tasks */}
+      {/* Row 5: Clean Tabbed Daily Hub & Priority Watch */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Daily Action Hub */}
         <div className="os-card p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-base font-semibold">Today&apos;s Tasks</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="os-segmented">
+              <button
+                type="button"
+                onClick={() => setDailyHubTab('tasks')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  dailyHubTab === 'tasks'
+                    ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Tasks ({summary.todayTasks.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDailyHubTab('revisions')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  dailyHubTab === 'revisions'
+                    ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Revisions ({quickRevisions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDailyHubTab('continue')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  dailyHubTab === 'continue'
+                    ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Continue
+              </button>
+            </div>
+
             <button
-              onClick={() => navigate('/planner')}
-              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
+              onClick={() =>
+                navigate(
+                  dailyHubTab === 'tasks'
+                    ? '/planner'
+                    : dailyHubTab === 'revisions'
+                      ? '/revisions'
+                      : '/subjects'
+                )
+              }
+              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline whitespace-nowrap"
             >
-              Planner
+              {dailyHubTab === 'tasks'
+                ? 'Open Planner'
+                : dailyHubTab === 'revisions'
+                  ? 'Revision Center'
+                  : 'All Subjects'}
             </button>
           </div>
 
-          {summary.todayTasks.length === 0 ? (
-            <div className="py-8 text-center my-auto">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                No tasks scheduled for today yet.
-              </p>
-              <button
-                onClick={() => navigate('/planner')}
-                className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
-              >
-                Schedule Today
-              </button>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {summary.todayTasks.slice(0, 5).map((task) => {
-                const subj = subjects.find((s) => s.id === task.subjectId);
-                const done = task.status === 'Completed';
-                return (
-                  <button
-                    key={task.id}
-                    onClick={() => handleToggleTask(task.id)}
-                    className="w-full py-3 min-h-[44px] flex items-start gap-3 text-left group hover:bg-slate-50/70 dark:hover:bg-white/[0.02] -mx-2 px-2 rounded-xl transition-colors"
-                  >
-                    <CheckCircle2
-                      className={`w-4 h-4 mt-0.5 shrink-0 transition-colors ${
-                        done ? 'text-emerald-500' : 'text-slate-400 group-hover:text-violet-500'
-                      }`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className={`text-sm font-medium truncate ${
-                          done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'
+          {dailyHubTab === 'tasks' && (
+            summary.todayTasks.length === 0 ? (
+              <div className="py-8 text-center my-auto">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No tasks scheduled for today yet.
+                </p>
+                <button
+                  onClick={() => navigate('/planner')}
+                  className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
+                >
+                  Schedule Today
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {summary.todayTasks.slice(0, 5).map((task) => {
+                  const subj = subjects.find((s) => s.id === task.subjectId);
+                  const done = task.status === 'Completed';
+                  return (
+                    <button
+                      key={task.id}
+                      onClick={() => handleToggleTask(task.id)}
+                      className="w-full py-2.5 min-h-[44px] flex items-start gap-3 text-left group hover:bg-slate-50/70 dark:hover:bg-white/[0.02] -mx-2 px-2 rounded-xl transition-colors"
+                    >
+                      <CheckCircle2
+                        className={`w-4 h-4 mt-0.5 shrink-0 transition-colors ${
+                          done ? 'text-emerald-500' : 'text-slate-400 group-hover:text-violet-500'
                         }`}
-                      >
-                        {task.title}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {subj?.shortName ?? 'General'} · {task.startTime} · {task.priority}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Continue Studying & Recent Subjects */}
-        <div className="os-card p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-base font-semibold">Continue Studying</h2>
-            <BookOpen className="w-4 h-4 text-slate-400" />
-          </div>
-
-          {continueChapters.length > 0 ? (
-            <div className="space-y-2.5">
-              {continueChapters.map((ch) => {
-                const subj = subjects.find((s) => s.id === ch.subjectId);
-                const pct = getChapterCompletion(ch);
-                return (
-                  <button
-                    key={ch.id}
-                    onClick={() => navigate(`/chapters/${ch.id}`)}
-                    className="os-surface-subtle w-full p-3 hover:border-violet-500/40 transition-all text-left group active:scale-[0.99]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {subj?.shortName} · Ch {ch.chapterNumber}
-                      </span>
-                      <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
-                        {pct}%
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                        {ch.title}
-                      </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 group-hover:text-violet-500 transition-all shrink-0" />
-                    </div>
-                    <div className="mt-2 h-1 rounded-full bg-slate-200 dark:bg-white/[0.07] overflow-hidden">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: subj?.color ?? '#8B5CF6' }}
                       />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="py-8 text-center my-auto">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Open any subject chapter to begin tracking progress.
-              </p>
-              <button
-                onClick={() => navigate('/subjects')}
-                className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
-              >
-                Browse Subjects
-              </button>
-            </div>
-          )}
-
-          {recentlyStudiedSubjects.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/[0.07]">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2.5">
-                Recently Studied Subjects
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {recentlyStudiedSubjects.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => navigate(`/subjects/${s.id}`)}
-                    className="os-btn-secondary px-2.5 py-1.5 text-xs"
-                  >
-                    <SubjectIcon name={s.iconName} className="w-3.5 h-3.5" color={s.color} />
-                    <span>{s.shortName}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Quick Revision List */}
-        <div className="os-card p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-base font-semibold">Quick Revision Queue</h2>
-            <button
-              onClick={() => navigate('/revisions')}
-              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
-            >
-              Revision Center
-            </button>
-          </div>
-
-          {quickRevisions.length === 0 ? (
-            <div className="py-8 text-center my-auto">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                No revisions due today. Completed chapters automatically schedule spaced reviews.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {quickRevisions.map((rev) => {
-                const subj = subjects.find((s) => s.id === rev.subjectId);
-                const overdue = rev.scheduledDate < formatLocalDate(new Date());
-                return (
-                  <div
-                    key={rev.id}
-                    className="os-surface-subtle p-3 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium truncate text-slate-900 dark:text-white">
-                        {rev.chapterTitle}
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`text-sm font-medium truncate ${
+                            done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'
+                          }`}
+                        >
+                          {task.title}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          {subj?.shortName ?? 'General'} · {task.startTime} · {task.priority}
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {subj?.shortName} · {rev.intervalDays}d cycle ·{' '}
-                        <span className={overdue ? 'text-rose-500 font-semibold' : 'text-amber-500 font-medium'}>
-                          {overdue ? 'Overdue' : 'Due today'}
+                    </button>
+                  );
+                })}
+              </div>
+            )
+          )}
+
+          {dailyHubTab === 'revisions' && (
+            quickRevisions.length === 0 ? (
+              <div className="py-8 text-center my-auto">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No revisions due today. Finished chapters auto-schedule reviews.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {quickRevisions.map((rev) => {
+                  const subj = subjects.find((s) => s.id === rev.subjectId);
+                  const overdue = rev.scheduledDate < formatLocalDate(new Date());
+                  return (
+                    <div
+                      key={rev.id}
+                      className="os-surface-subtle p-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate text-slate-900 dark:text-white">
+                          {rev.chapterTitle}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          {subj?.shortName} · {rev.intervalDays}d ·{' '}
+                          <span className={overdue ? 'text-rose-500 font-semibold' : 'text-amber-500 font-medium'}>
+                            {overdue ? 'Overdue' : 'Due today'}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => completeRevision(rev.id)}
+                        className="min-h-[34px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-all"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Done</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          )}
+
+          {dailyHubTab === 'continue' && (
+            continueChapters.length === 0 ? (
+              <div className="py-8 text-center my-auto">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Open any subject chapter to start tracking progress.
+                </p>
+                <button
+                  onClick={() => navigate('/subjects')}
+                  className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
+                >
+                  Browse Subjects
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {continueChapters.map((ch) => {
+                  const subj = subjects.find((s) => s.id === ch.subjectId);
+                  const pct = getChapterCompletion(ch);
+                  return (
+                    <button
+                      key={ch.id}
+                      onClick={() => navigate(`/chapters/${ch.id}`)}
+                      className="os-surface-subtle w-full p-3 hover:border-violet-500/40 transition-all text-left group"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          {subj?.shortName} · Ch {ch.chapterNumber}
+                        </span>
+                        <span className="font-mono-tabular text-xs font-semibold text-violet-600 dark:text-violet-400">
+                          {pct}%
                         </span>
                       </div>
-                    </div>
-                    <button
-                      onClick={() => completeRevision(rev.id)}
-                      title="Mark revision completed"
-                      className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.97] text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-all"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Done</span>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                          {ch.title}
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-violet-500 shrink-0" />
+                      </div>
                     </button>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )
           )}
         </div>
-      </section>
 
-      {/* Weak Chapters & Upcoming Exams */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="os-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-amber-500/12 flex items-center justify-center">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-              </div>
-              <h2 className="font-display text-base font-semibold">Weak Chapters Requiring Focus</h2>
+        {/* Exam & Priority Watch */}
+        <div className="os-card p-5 flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="os-segmented">
+              <button
+                type="button"
+                onClick={() => setWatchTab('exams')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  watchTab === 'exams'
+                    ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Upcoming Exams ({summary.upcomingExams.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setWatchTab('weak')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+                  watchTab === 'weak'
+                    ? 'bg-white dark:bg-[#1B2033] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Weak Chapters ({summary.weakChapters.length})
+              </button>
             </div>
+
             <button
-              onClick={() => navigate('/weak-chapters')}
-              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
+              onClick={() => navigate(watchTab === 'exams' ? '/exams' : '/weak-chapters')}
+              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline whitespace-nowrap"
             >
-              View All
+              {watchTab === 'exams' ? 'Exam Tracker' : 'View All'}
             </button>
           </div>
-          {summary.weakChapters.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
-              No weak chapters detected yet. Chapters with low understanding, low test scores, or overdue revisions will appear here automatically.
-            </p>
+
+          {watchTab === 'exams' ? (
+            summary.upcomingExams.length === 0 ? (
+              <div className="py-8 text-center my-auto">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  No upcoming exams logged. Add chapter or model tests in Exams &amp; Tests.
+                </p>
+                <button
+                  onClick={() => navigate('/exams')}
+                  className="os-btn-secondary mt-3 px-3.5 py-2 text-xs"
+                >
+                  Add Exam
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {summary.upcomingExams.slice(0, 4).map((ex) => {
+                  const subj = subjects.find((s) => s.id === ex.subjectId);
+                  const daysLeft = getDaysUntilExam(ex.date);
+                  return (
+                    <div key={ex.id} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                          {ex.name}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          {subj?.shortName ?? 'Subject'} · {ex.examType} · {ex.totalMarks} marks
+                        </div>
+                      </div>
+                      <span className="font-mono-tabular text-xs font-semibold text-sky-600 dark:text-sky-400 shrink-0">
+                        {daysLeft === 0 ? 'Today' : `${daysLeft}d left`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : summary.weakChapters.length === 0 ? (
+            <div className="py-8 text-center my-auto">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No weak chapters detected yet. Chapters needing focus will appear here automatically.
+              </p>
+            </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
               {summary.weakChapters.slice(0, 4).map((item) => (
@@ -773,8 +773,9 @@ export const DashboardPage: React.FC = () => {
                   className="w-full py-3 min-h-[44px] flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-white/[0.02] -mx-2 px-2 rounded-xl transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                      {item.chapter.title}
+                    <div className="text-sm font-medium text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      <span className="truncate">{item.chapter.title}</span>
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                       {item.subject?.shortName} · {item.reasons[0]}
@@ -788,51 +789,10 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
         </div>
-
-        <div className="os-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-sky-500/12 flex items-center justify-center">
-                <Clock className="w-3.5 h-3.5 text-sky-500" />
-              </div>
-              <h2 className="font-display text-base font-semibold">Upcoming Exams &amp; Deadlines</h2>
-            </div>
-            <button
-              onClick={() => navigate('/exams')}
-              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
-            >
-              Exam Tracker
-            </button>
-          </div>
-          {summary.upcomingExams.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
-              No upcoming exams logged. Add chapter tests or model tests in Exams &amp; Tests.
-            </p>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
-              {summary.upcomingExams.slice(0, 4).map((ex) => {
-                const subj = subjects.find((s) => s.id === ex.subjectId);
-                const daysLeft = getDaysUntilExam(ex.date);
-                return (
-                  <div key={ex.id} className="py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                        {ex.name}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {subj?.shortName ?? 'Subject'} · {ex.examType} · {ex.totalMarks} marks
-                      </div>
-                    </div>
-                    <span className="font-mono-tabular text-xs font-semibold text-sky-600 dark:text-sky-400 shrink-0">
-                      {daysLeft === 0 ? 'Today' : `${daysLeft}d left`}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </section>
+
+      {/* Quiet Bottom Live & Total Visitor Counter */}
+      <VisitorCounterStrip variant="dashboard" />
 
       {/* Quick-Add Study Session Modal */}
       {quickSessionOpen && (
@@ -946,10 +906,7 @@ export const DashboardPage: React.FC = () => {
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                className="os-btn-primary px-5 py-2 text-sm"
-              >
+              <button type="submit" className="os-btn-primary px-4 py-2 text-sm">
                 Save Session
               </button>
             </div>
